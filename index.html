@@ -1,0 +1,251 @@
+<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi hogar en orden</title>
+<meta name="color-scheme" content="only light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi hogar">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Lato,system-ui,sans-serif;background:#fcf6fa;color:#3d2438}
+header,nav,main,footer,.aviso{padding:10px 16px}header{color:#6d2a5b;background:#fff;border-bottom:3px solid #b83b72;font-size:20px;font-weight:900}
+.aviso{margin:0;background:#fbe4ef;font-size:13px}nav{display:flex;gap:6px;overflow-x:auto}
+main{max-width:900px;margin:auto;min-height:65vh}
+button,.btn{font:inherit;color:inherit;background:#fff;border:1px solid #e6cfdd;border-radius:8px;padding:8px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.pri,[aria-current=true]{background:#b83b72;border-color:#b83b72;color:#ffffff;font-weight:700}
+input,select,textarea{display:block;width:100%;font:inherit;font-size:16px;padding:8px;border:1px solid #e6cfdd;border-radius:8px;background:#fff;color:inherit}
+label{display:block;margin:10px 0}.card{background:#fff;border:1px solid #eedbe6;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpis .card{margin:0}.kpis b{display:block;font-size:24px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:10px}.cal button{padding:9px 0;min-width:0}progress{width:100%;accent-color:#b83b72}dialog{width:min(520px,94vw);border:0;border-radius:12px}dialog::backdrop{background:#0007}footer{text-align:center;font-size:13px;color:#7a5a72}
+
+:root{color-scheme:only light}
+body{-webkit-text-size-adjust:100%}
+header{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;border:0;font-size:21px}
+header button{float:none!important;border-radius:20px}
+.aviso{margin:0 12px;border-radius:14px;font-size:12px;line-height:1.4}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;overflow:visible;max-width:560px;margin:auto}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;font-size:11.5px;border-radius:16px}
+nav button::before{font-size:21px;line-height:1.2}
+nav button:nth-child(1)::before{content:"🏠"}nav button:nth-child(2)::before{content:"🛒"}nav button:nth-child(3)::before{content:"💰"}nav button:nth-child(4)::before{content:"🧾"}
+nav button:nth-child(5)::before{content:"📊"}nav button:nth-child(6)::before{content:"💳"}nav button:nth-child(7)::before{content:"🐷"}nav button:nth-child(8)::before{content:"📅"}
+main{padding:4px 12px 24px}
+button,.btn{min-height:44px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center}
+.card{border-radius:18px;padding:14px}
+input,select{min-height:46px;border-radius:12px;max-width:100%}
+.cal{gap:3px;background:#fff;border:1px solid #eedbe6;border-radius:18px;padding:10px}
+.cal button{min-height:40px;border:0;border-radius:12px;padding:0;font-size:14px}
+.cal b{font-size:12px;color:#7a5a72}
+main>.acts{align-items:center;justify-content:space-between}
+dialog{border-radius:22px;max-height:85dvh}
+footer{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+</style></head><body>
+<header>Mi hogar en orden</header>
+<p class="aviso">Tus cuentas se sincronizan por hogar en la nube; descarga un respaldo JSON cada semana. No anotes contraseñas, números de tarjeta ni diagnósticos.</p>
+<nav id="nav"></nav><main id="m"></main>
+<footer>Creado por Erika Xingu<br>InterData.mx</footer>
+<dialog id="d"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://zyqpdvktmkwxwnrlsdkz.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp5cXBkdmt0bWt3eHducmxzZGt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NjA0NjUsImV4cCI6MjExNDEzNjQ2NX0._-sVyBGjlvqU6nRmJ3WfM2HBz_nOYRuxMIZDTVCb2Ss';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const $=s=>document.querySelector(s),KEY='hogar_v1';
+const CAT=['Vivienda','Servicios básicos','Despensa','Salud','Educación e hijos','Transporte','Diversión','Ropa y cuidado personal','Mascotas','Deudas','Ahorro','Otros'];
+const C=['cat','Categoría',CAT],M=(f,l)=>[f,l,'number'],D=['desc','Concepto'];
+const S={
+gastos:['Gastos',[D,C,M('monto','Monto ($)'),['fecha','Fecha','date'],['forma','Forma de pago',['Efectivo','Débito','Crédito','Transferencia']],['quien','Para quién','who']]],
+ingresos:['Ingresos',[D,M('monto','Monto ($)'),['fecha','Fecha','date']]],
+fijos:['Pagos fijos',[D,C,M('monto','Monto aproximado ($)'),M('dia','Día límite de pago (1 a 31)')]],
+presupuestos:['Presupuesto',[C,M('monto','Límite al mes ($)')]],
+deudas:['Deudas',[D,M('total','Deuda total ($)'),M('previo','Ya pagado antes de usar la app ($)')]],
+metas:['Ahorro',[D,M('total','Meta ($)'),M('previo','Ya ahorrado antes de usar la app ($)')]],
+pendientes:['Agenda',[['desc','Cita, trámite o pendiente'],['fecha','Fecha','date'],['hora','Hora (opcional)','time'],['quien','Para quién','who'],['estado','Estado',['Por hacer','Hecho']]]]};
+let db,view='inicio',mes,locked=false,sessionUser=null,householdId=null,authMode='login';
+const empty=()=>Object.fromEntries(Object.keys(S).map(k=>[k,[]]));
+const valid=o=>o&&Object.keys(S).every(k=>Array.isArray(o[k]));
+try{const r=localStorage.getItem(KEY);db=r?JSON.parse(r):empty();if(!valid(db))throw 0}catch{db=empty();locked=true}
+function saveLocal(){if(locked)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+function el(t,p={},...k){const e=Object.assign(document.createElement(t),p);e.append(...k);return e}
+const btn=(t,f,c='')=>el('button',{textContent:t,onclick:f,className:c});
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
+mes=day().slice(0,7);
+const money=n=>Number(n||0).toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+const sum=a=>a.reduce((s,x)=>s+Number(x.monto||0),0);
+const inMonth=k=>db[k].filter(x=>x.fecha?.startsWith(mes));
+const paid=f=>inMonth('gastos').some(g=>g.fijo===f.id);
+
+async function resolveHousehold(){
+  if(!sessionUser){householdId=null;return;}
+  const {data,error}=await sb.from('household_members').select('household_id').eq('user_id',sessionUser.id).limit(1).maybeSingle();
+  if(!error&&data)householdId=data.household_id;
+}
+
+async function syncFromCloud(){
+  if(!householdId)return;
+  const {data,error}=await sb.from('expenses').select('*').eq('household_id',householdId).order('spent_on',{ascending:false});
+  if(error)return;
+  db.gastos=(data||[]).map(row=>({
+    id:row.id,
+    desc:row.concept,
+    cat:row.category||'Otros',
+    monto:row.amount,
+    fecha:row.spent_on,
+    forma:'Transferencia',
+    quien:'Todos'
+  }));
+  saveLocal();
+}
+
+async function addExpenseCloud(n){
+  if(!sessionUser||!householdId)return;
+  const {data,error}=await sb.from('expenses').insert({
+    household_id:householdId,
+    created_by:sessionUser.id,
+    concept:n.desc,
+    amount:Number(n.monto||0),
+    category:n.cat||'Otros',
+    spent_on:n.fecha||day()
+  }).select().single();
+  if(error)throw error;
+  n.id=data.id;
+}
+
+async function deleteExpenseCloud(id){
+  if(!householdId||!id)return;
+  const {error}=await sb.from('expenses').delete().eq('id',id).eq('household_id',householdId);
+  if(error)throw error;
+}
+
+function authView(){
+  const email=el('input',{type:'email',placeholder:'correo@ejemplo.com',required:true});
+  const pass=el('input',{type:'password',placeholder:'Contraseña (mín. 6 caracteres)',required:true,minLength:6});
+  const msg=el('p',{style:'color:#6d2a5b;font-size:13px'});
+  const submit=btn(authMode==='login'?'Entrar':'Crear cuenta',async()=>{
+    msg.textContent='';
+    try{
+      if(authMode==='login'){
+        const {error}=await sb.auth.signInWithPassword({email:email.value.trim(),password:pass.value});
+        if(error)throw error;
+      }else{
+        const {error}=await sb.auth.signUp({email:email.value.trim(),password:pass.value});
+        if(error)throw error;
+        msg.textContent='Cuenta creada. Si tienes confirmación por correo activa, revisa tu bandeja antes de entrar.';
+      }
+    }catch(err){msg.textContent=err.message||'No se pudo completar.';}
+  },'pri');
+  const toggle=btn(authMode==='login'?'¿No tienes cuenta? Regístrate':'Ya tengo cuenta',()=>{authMode=authMode==='login'?'signup':'login';render();});
+  return [el('div',{className:'card'},
+    el('h3',{textContent:authMode==='login'?'Iniciar sesión':'Crear cuenta nueva'}),
+    el('label',{},'Correo',email),
+    el('label',{},'Contraseña',pass),
+    el('div',{className:'acts'},submit,toggle),
+    msg
+  )];
+}
+
+function form(k,r){
+const inputs={};
+const fields=S[k][1].map(([f,l,t])=>{const o=t==='who'?[...new Set(['Todos',...(db.miembros||[]),...(r[f]?[r[f]]:[])])]:t;const i=Array.isArray(o)?el('select',{},...o.map(x=>new Option(x,x))):el('input',{type:t||'text'});
+if(t==='number'){i.min=0;i.step='any'}
+if(r[f]!=null)i.value=r[f];else if(f==='fecha')i.value=day();
+i.required=['desc','monto','total','fecha'].includes(f);inputs[f]=i;return el('label',{},l,i)});
+$('#d').replaceChildren(el('form',{onsubmit:async e=>{e.preventDefault();const n={...r,id:r.id||Date.now().toString(36)};for(const f in inputs)n[f]=inputs[f].value;
+if(k==='presupuestos'&&db[k].some(x=>x.cat===n.cat&&x.id!==n.id))return alert('Esa categoría ya tiene presupuesto. Edítalo.');
+try{
+  if(k==='gastos'&&!r.id)await addExpenseCloud(n);
+  const i=db[k].findIndex(x=>x.id===n.id);i<0?db[k].push(n):db[k][i]=n;
+  saveLocal();$('#d').close();render();
+}catch(err){alert(err.message||'No se pudo guardar en la nube.');}
+}},
+el('h3',{textContent:S[k][0]}),...fields,el('div',{className:'acts'},el('button',{className:'pri',textContent:'Guardar'}),el('button',{type:'button',textContent:'Cancelar',onclick:()=>$('#d').close()}))));
+$('#d').showModal()}
+
+function card(k,r){
+const lines=S[k][1].filter(([f])=>f!=='desc'&&f!=='previo'&&r[f]).map(([f,l])=>el('div',{textContent:l.replace(' ($)','')+': '+(['monto','total'].includes(f)?money(r[f]):r[f])}));
+const acts=[btn('Editar',()=>form(k,r)),btn('Borrar',async()=>{if(confirm('¿Borrar este registro?')){
+  try{if(k==='gastos')await deleteExpenseCloud(r.id);}catch{}
+  db[k]=db[k].filter(x=>x!==r);saveLocal();render();
+}})];
+if(k==='fijos'){if(paid(r))lines.push(el('b',{textContent:'✓ Pagado este mes'}));else acts.unshift(btn('Marcar pagado',()=>form('gastos',{desc:r.desc,cat:r.cat,monto:r.monto,fijo:r.id,fecha:mes===day().slice(0,7)?day():mes+'-01'}),'pri'))}
+if(k==='deudas'||k==='metas'){const key=k==='deudas'?'deuda':'meta',done=Number(r.previo||0)+sum(db.gastos.filter(g=>g[key]===r.id));
+lines.push(el('div',{textContent:(k==='deudas'?'Pagado: ':'Ahorrado: ')+money(done)+'. Falta: '+money(Math.max(0,r.total-done))}),el('progress',{max:r.total||1,value:done}));
+acts.unshift(btn(k==='deudas'?'Registrar abono':'Apartar ahorro',()=>form('gastos',{desc:r.desc,cat:k==='deudas'?'Deudas':'Ahorro',[key]:r.id}),'pri'))}
+if(k==='pendientes')acts.unshift(btn('Calendario del teléfono',()=>ics([r]),'pri'),el('a',{className:'btn',textContent:'Google Calendar',target:'_blank',rel:'noopener',href:gcal(r)}));
+return el('div',{className:'card'},el('b',{textContent:r.desc||r.cat}),...lines,el('div',{className:'acts'},...acts))}
+
+const ymd=d=>d.replace(/-/g,''),nextDay=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+1);return ymd(x.toLocaleDateString('sv'))};
+function span(r){if(!r.hora)return [ymd(r.fecha),nextDay(r.fecha)];const a=new Date(r.fecha+'T'+r.hora),f=d=>ymd(d.toLocaleDateString('sv'))+'T'+d.toTimeString().slice(0,8).replace(/:/g,'');return [f(a),f(new Date(+a+36e5))]}
+const who=r=>r.quien&&r.quien!=='Todos'?' ('+r.quien+')':'';
+const gcal=r=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.desc+who(r))+'&dates='+span(r).join('/');
+function ics(list){if(!list.length)return alert('No hay citas próximas.');const esc=t=>t.replace(/([\\;,])/g,'\\$1').replace(/\n/g,'\\n'),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+const ev=list.flatMap(r=>{const [a,b]=span(r),v=r.hora?'':';VALUE=DATE';return ['BEGIN:VEVENT','UID:'+r.id+'@hogar','DTSTAMP:'+stamp,'DTSTART'+v+':'+a,'DTEND'+v+':'+b,'SUMMARY:'+esc(r.desc+who(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Recordatorio','TRIGGER:-PT'+(r.hora?'1H':'6H'),'END:VALARM','END:VEVENT']});
+el('a',{href:URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mi hogar en orden//ES',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'})),download:'citas.ics'}).click()}
+let cm=day().slice(0,7),sel=day();
+function family(){const names=db.miembros||[],inputs=[0,1,2,3,4].map(i=>el('input',{value:names[i]||'',maxLength:30,placeholder:'Integrante '+(i+1)}));
+$('#d').replaceChildren(el('h3',{textContent:'Mi familia (hasta 5)'}),...inputs.map(i=>el('label',{},i)),el('div',{className:'acts'},btn('Guardar',()=>{db.miembros=inputs.map(i=>i.value.trim()).filter(Boolean);saveLocal();$('#d').close()},'pri'),btn('Cancelar',()=>$('#d').close())));$('#d').showModal()}
+function agenda(){const [y,m]=cm.split('-').map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate();
+const move=k=>{const x=new Date(y,m-1+k,1);cm=x.toLocaleDateString('sv').slice(0,7);sel=cm+'-01';render()};
+const grid=el('div',{className:'cal'},...['L','M','M','J','V','S','D'].map(t=>el('b',{textContent:t})),...Array.from({length:first},()=>el('span')));
+for(let i=1;i<=n;i++){const d=cm+'-'+String(i).padStart(2,'0'),c=db.pendientes.filter(x=>x.fecha===d).length;
+const b=btn(i+(c?' •':''),()=>{sel=d;render()},d===sel?'pri':'');b.setAttribute('aria-label',d+', '+c+' citas');if(d===day())b.style.fontWeight='900';grid.append(b)}
+const list=db.pendientes.filter(x=>x.fecha===sel).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
+return [el('div',{className:'acts'},btn('‹',()=>move(-1)),el('b',{textContent:new Date(y,m-1,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'})}),btn('›',()=>move(1)),btn('Mi familia',family)),grid,
+el('h3',{textContent:new Date(sel+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}),
+btn('Agregar cita este día',()=>form('pendientes',{fecha:sel}),'pri'),...list.map(r=>card('pendientes',r)),
+el('p',{},btn('Pasar todas las próximas al teléfono',()=>ics(db.pendientes.filter(x=>x.fecha>=day()&&x.estado!=='Hecho'))))]}
+function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.fijos.filter(f=>!paid(f)).sort((a,b)=>a.dia-b.dia);
+const k=[['Ingresos',ing],['Gastado',sum(g)],['Disponible',ing-sum(g)],['Falta por pagar',sum(falta)],['Libre tras pagos fijos',ing-sum(g)-sum(falta)]];
+const cats=CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c)),lim=Number(db.presupuestos.find(p=>p.cat===c)?.monto||0);
+if(!v&&!lim)return '';return el('div',{className:'card'},el('b',{textContent:c}),el('div',{textContent:money(v)+(lim?' de '+money(lim)+(v>lim?'. Te pasaste por '+money(v-lim):''):'')}),el('progress',{max:lim||sum(g)||1,value:v}))});
+const m=el('input',{type:'month',value:mes,onchange:()=>{mes=m.value||day().slice(0,7);render()}});
+return [el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),
+el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),
+el('h3',{textContent:'En qué se va el dinero'}),...cats,
+el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),
+el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-hogar-'+day()+'.json'}).click()),
+el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),
+el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
+
+function render(){
+  if(!sessionUser){
+    $('#nav').replaceChildren();
+    $('#m').replaceChildren(...authView());
+    return;
+  }
+  $('#nav').replaceChildren(...['inicio',...Object.keys(S)].map(k=>{const b=btn(S[k]?.[0]||'Inicio',()=>{view=k;render()});b.setAttribute('aria-current',k===view);return b}));
+  $('#m').replaceChildren(...(view==='inicio'?home():view==='pendientes'?agenda():[btn('Agregar',()=>form(view,{}),'pri'),...[...db[view]].reverse().map(r=>card(view,r))]));
+}
+
+(async()=>{
+  const {data:{session}}=await sb.auth.getSession();
+  sessionUser=session?.user||null;
+  await resolveHousehold();
+  await syncFromCloud();
+  render();
+  sb.auth.onAuthStateChange(async(_e,s)=>{
+    sessionUser=s?.user||null;
+    await resolveHousehold();
+    await syncFromCloud();
+    render();
+  });
+})();
+</script><script>
+(()=>{const st=document.querySelector('style'),orig=st.textContent,K='hogar_color';
+const BASE=['#b83b72','#fbe4ef','#fcf6fa','#3d2438','#e6cfdd','#eedbe6','#7a5a72','#6d2a5b','#ffffff'];
+const T=[['Ciruela','#b83b72'],['Lila lavanda','#7457b8'],['Rosa palo','#a85a66'],['Verde menta','#27766a'],['Coral durazno','#b4513a'],['Fucsia frambuesa','#c0266b'],['Azul lavanda','#4f68b0']];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,p)=>'#'+rgb(a).map((v,i)=>Math.round(v*p+rgb(b)[i]*(1-p)).toString(16).padStart(2,'0')).join('');
+const lum=h=>rgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+function apply(c){if(!/^#[0-9a-f]{6}$/i.test(c))return;const w='#ffffff';
+const n=[c,mix(c,w,.14),mix(c,w,.04),mix(c,'#222222',.2),mix(c,w,.26),mix(c,w,.18),mix(c,'#555555',.3),mix(c,'#000000',.4),lum(c)>.18?'#1a1a1a':w];
+st.textContent=BASE.reduce((s,b,i)=>s.split(b).join('§'+i+'§'),orig).replace(/§(\d)§/g,(m,i)=>n[i]);
+try{localStorage.setItem(K,c)}catch{}}
+const d=document.createElement('dialog');
+const pick=Object.assign(document.createElement('input'),{type:'color',value:'#b83b72',oninput:()=>apply(pick.value)});pick.style.height='48px';
+const btn=(t,f)=>Object.assign(document.createElement('button'),{textContent:t,onclick:f,type:'button'});
+const list=document.createElement('div');list.className='acts';
+T.forEach(([name,c])=>{const b=btn(name,()=>{pick.value=c;apply(c)});b.style.borderLeft='18px solid '+c;list.append(b)});
+const h=Object.assign(document.createElement('h3'),{textContent:'Elige tu color'}),l=document.createElement('label');l.append('O escoge cualquier tono',pick);
+d.append(h,list,l,btn('Listo',()=>d.close()));document.body.append(d);
+const open=btn('Colores',()=>d.showModal());open.style.cssText='float:right;font-size:14px;font-weight:400';document.querySelector('header').append(open);
+try{const s=localStorage.getItem(K);if(s){pick.value=s;apply(s)}}catch{}})();
+</script>
+</body></html>
