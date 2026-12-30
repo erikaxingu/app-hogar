@@ -1,8 +1,8 @@
 <!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mi hogar en orden</title><meta name="description" content="Tu hogar en orden: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:type" content="website"><meta property="og:site_name" content="Mi hogar en orden"><meta property="og:title" content="Mi hogar en orden"><meta property="og:description" content="Tu hogar en orden: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:url" content="https://app-hogar.pages.dev/"><meta property="og:locale" content="es_MX"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Mi hogar en orden"><meta name="twitter:description" content="Tu hogar en orden: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube.">
+<title>Mi Gastito</title><meta name="description" content="Mi Gastito: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:type" content="website"><meta property="og:site_name" content="Mi Gastito"><meta property="og:title" content="Mi Gastito"><meta property="og:description" content="Mi Gastito: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:url" content="https://app-hogar.pages.dev/"><meta property="og:locale" content="es_MX"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Mi Gastito"><meta name="twitter:description" content="Mi Gastito: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube.">
 <meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mi hogar">
+<meta name="apple-mobile-web-app-title" content="Mi Gastito">
 <style>
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 Lato,system-ui,sans-serif;background:#fcf6fa;color:#3d2438}
 header,nav,main,footer,.aviso{padding:10px 16px}header{color:#6d2a5b;background:#fff;border-bottom:3px solid #b83b72;font-size:20px;font-weight:900}
@@ -33,9 +33,10 @@ input,select{min-height:46px;border-radius:12px;max-width:100%}
 .cal b{font-size:12px;color:#7a5a72}
 main>.acts{align-items:center;justify-content:space-between}
 dialog{border-radius:22px;max-height:85dvh}
+.trae{margin:18px 0 8px}.trae h3{text-align:center;color:#6d2a5b;margin:0 0 12px}.trae-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trae .mini{background:#fff;border:1px solid #eedbe6;border-radius:18px;padding:14px}.trae .mini b{display:block;margin-bottom:4px}.trae .mini span{font-size:13px;color:#7a5a72;line-height:1.4}.precio{text-align:center;background:#fff;border:1px solid #eedbe6;border-radius:18px;padding:16px;margin:12px 0}.precio b{font-size:22px;color:#6d2a5b}.precio .btn{width:100%;margin-top:10px;background:#b83b72;border-color:#b83b72;color:#fff;font-weight:700;white-space:normal;text-align:center}.precio.anual{background:#fbe4ef;border:2px solid #b83b72;box-shadow:0 8px 24px #b83b7233}.precio.anual .badge{display:inline-block;background:#6d2a5b;color:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.04em;margin-bottom:8px}.precio.anual b{display:block;font-size:26px}.precio.anual .ahorro{font-weight:800;color:#6d2a5b;margin-top:6px}.precio.anual .btn{font-size:17px;padding:14px 12px}
 footer{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 </style></head><body>
-<header>Mi hogar en orden</header>
+<header>Mi Gastito</header>
 <p class="aviso">Tus cuentas se sincronizan por hogar en la nube; descarga un respaldo JSON cada semana. No anotes contraseñas, números de tarjeta ni diagnósticos.</p>
 <nav id="nav"></nav><main id="m"></main>
 <footer>Creado por Erika Xingu<br>InterData.mx</footer>
@@ -58,6 +59,7 @@ const S={
   pendientes:['Agenda',[['desc','Cita, trámite o pendiente'],['fecha','Fecha','date'],['hora','Hora (opcional)','time'],['quien','Para quién','who'],['estado','Estado',['Por hacer','Hecho']]]]
 };
 let db,view='inicio',mes,locked=false,sessionUser=null,householdId=null,householdMissing=false,authMode='login',cloudReady=false;
+let activada=null,activacionPara=null,activacionError='',venceEn=null,authChecked=false,datosPara=null;
 const empty=()=>Object.fromEntries(Object.keys(S).map(k=>[k,[]]));
 const valid=o=>o&&Object.keys(S).every(k=>Array.isArray(o[k]));
 try{const r=localStorage.getItem(KEY);db=r?JSON.parse(r):empty();if(!valid(db))throw 0}catch{db=empty();locked=true}
@@ -100,7 +102,7 @@ async function reconcileTable(table,localIds){
 }
 
 async function pushAllCloud(){
-  if(!sessionUser||!householdId||!cloudReady)return;
+  if(!sessionUser||!householdId||!cloudReady||!activada||accesoVencido())return;
   const payload=Object.fromEntries(Object.keys(S).map(k=>[k,db[k]||[]]));
   const {error:bakErr}=await sb.from('household_backups').upsert({
     household_id:householdId,
@@ -161,6 +163,7 @@ async function pushAllCloud(){
 }
 
 async function syncFromCloud(){
+  if(!activada||accesoVencido()){cloudReady=false;return;}
   if(!householdId){cloudReady=false;return;}
   cloudReady=false;
   /* Las colecciones se reemplazan aunque vengan vacías: si en la nube ya no
@@ -220,7 +223,7 @@ async function syncFromCloud(){
 }
 
 async function addExpenseCloud(n){
-  if(!sessionUser||!householdId)return;
+  if(!sessionUser||!householdId||!activada||accesoVencido())return;
   const {data,error}=await sb.from('expenses').insert({
     household_id:householdId,created_by:sessionUser.id,concept:n.desc,
     amount:Number(n.monto||0),category:n.cat||'Otros',spent_on:n.fecha||day()
@@ -230,7 +233,7 @@ async function addExpenseCloud(n){
 }
 
 async function updateExpenseCloud(n){
-  if(!sessionUser||!householdId)return;
+  if(!sessionUser||!householdId||!activada||accesoVencido())return;
   if(!isUuid(n.id)){await addExpenseCloud(n);return;}
   const {data,error}=await sb.from('expenses').update({
     concept:n.desc,amount:Number(n.monto||0),
@@ -241,18 +244,167 @@ async function updateExpenseCloud(n){
 }
 
 async function deleteExpenseCloud(id){
-  if(!householdId||!id||!isUuid(id))return;
+  if(!householdId||!id||!isUuid(id)||!activada||accesoVencido())return;
   const {error}=await sb.from('expenses').delete().eq('id',id).eq('household_id',householdId);
   if(error)throw error;
 }
 
 async function deleteRowCloud(k,id){
-  if(!householdId||!id)return;
+  if(!householdId||!id||!activada||accesoVencido())return;
   const tblMap={ingresos:'incomes',fijos:'fixed_bills',presupuestos:'budgets',deudas:'debts',metas:'goals',pendientes:'tasks'};
   const tbl=tblMap[k];
   if(!tbl)return;
   const {error}=await sb.from(tbl).delete().eq('id',String(id)).eq('household_id',householdId);
   if(error)throw error;
+}
+
+const pagoAnualidadHogar=()=>el('div',{className:'precio anual'},
+  el('span',{className:'badge',textContent:'⭐ MÁS CONVENIENTE'}),
+  el('b',{textContent:'Anualidad $299'}),
+  el('div',{className:'ahorro',textContent:'Precio normal $588 · ¡Ahorras $289!'}),
+  el('a',{className:'btn',href:'https://mpago.la/2vUkfSq',target:'_blank',rel:'noopener',textContent:'⭐ Pagar anualidad solo $299 · Mercado Pago'})
+);
+const pagoMensualidadHogar=()=>el('div',{className:'precio'},
+  el('b',{textContent:'$49 mensuales'}),
+  el('div',{textContent:'Mi Gastito, todo el mes.'}),
+  el('a',{className:'btn',href:'https://mpago.la/2qnHrYo',target:'_blank',rel:'noopener',textContent:'💳 Pagar mi mensualidad $49 · Mercado Pago'})
+);
+const pedirCodigoWhatsAppHogar=()=>{
+  const correo=(sessionUser&&sessionUser.email)?sessionUser.email:'';
+  const texto='Hola Erika, ya pagué Mi Gastito. Mi correo es: '+correo;
+  return el('a',{className:'btn pri',textContent:'💬 Ya pagué, pedir mi código',target:'_blank',rel:'noopener',href:'https://wa.me/529995379406?text='+encodeURIComponent(texto)});
+};
+function esActivada(data){
+  if(data===true)return true;
+  if(Array.isArray(data))return data.length>0&&esActivada(data[0]);
+  if(data&&typeof data==='object')return data.activada===true||data.activa===true||data.ok===true||data.mi_activacion_hogar===true;
+  return false;
+}
+function extraerVencimiento(data){
+  if(!data)return null;
+  if(Array.isArray(data))return data.length?extraerVencimiento(data[0]):null;
+  if(typeof data==='object')return extraerVencimiento(data.vence_en??data.mi_vencimiento_hogar??data.vencimiento??null);
+  const d=new Date(data);return isNaN(d)?null:d;
+}
+function diasParaVencer(){
+  if(!venceEn)return null;
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  const vence=new Date(venceEn);vence.setHours(0,0,0,0);
+  return Math.round((vence-hoy)/864e5);
+}
+function accesoVencido(){const d=diasParaVencer();return d!==null&&d<0}
+const fechaVencimiento=()=>venceEn?venceEn.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}):'';
+function avisoVencimientoCard(){
+  const d=diasParaVencer();
+  if(d===null||d<0||d>5)return null;
+  const cuando=d===0?'hoy':d===1?'mañana':'en '+d+' días';
+  return el('div',{className:'card'},
+    el('b',{textContent:'⚠️ Tu acceso vence '+cuando}),
+    el('p',{textContent:'Mi Gastito vence el '+fechaVencimiento()+'. Renueva para no perder tu acceso: mensualidad de $49 o anualidad de $299.'}),
+    pagoAnualidadHogar(),pagoMensualidadHogar()
+  );
+}
+async function verificarVencimiento(){
+  venceEn=null;
+  if(!sessionUser||!activada)return null;
+  try{
+    const {data,error}=await sb.rpc('mi_vencimiento_hogar');
+    if(error)throw error;
+    venceEn=extraerVencimiento(data);
+  }catch(err){console.warn('Vencimiento:',err?.message||err);venceEn=null}
+  return venceEn;
+}
+async function verificarActivacion(){
+  if(!sessionUser){activada=false;venceEn=null;return false}
+  try{
+    const {data,error}=await sb.rpc('mi_activacion_hogar');
+    if(error)throw error;
+    activada=esActivada(data);activacionError='';
+    if(activada)await verificarVencimiento();else venceEn=null;
+  }catch(err){
+    console.warn('Activación:',err?.message||err);
+    activada=false;venceEn=null;
+    activacionError='No se pudo verificar tu activación. Revisa tu conexión e inténtalo de nuevo.';
+  }
+  return activada;
+}
+async function cargarDatosSiActivo(){
+  if(!sessionUser||!activada||accesoVencido())return;
+  if(datosPara===sessionUser.id)return;
+  datosPara=sessionUser.id;
+  await resolveHousehold();
+  await syncFromCloud();
+}
+function pausaView(){
+  const msg=el('p',{role:'status',style:'color:#6d2a5b;font-size:13px'});
+  return [el('div',{className:'card'},
+    el('h3',{textContent:'⏸️ Mi Gastito está en pausa'}),
+    el('p',{textContent:'Tu acceso venció el '+fechaVencimiento()+'. Renueva tu mensualidad de $49 o elige la anualidad de $299 y sigue usando Mi Gastito con todas tus cuentas guardadas.'}),
+    pagoAnualidadHogar(),pagoMensualidadHogar(),
+    el('p',{textContent:'¿Ya pagaste? Avísanos por WhatsApp y te confirmamos tu acceso.'}),
+    el('div',{className:'acts'},pedirCodigoWhatsAppHogar()),
+    el('div',{className:'acts'},
+      btn('Ya pagué, verificar',async()=>{msg.textContent='Verificando…';await verificarActivacion();await cargarDatosSiActivo();render();}),
+      btn('Cerrar sesión',async()=>{await sb.auth.signOut();})
+    ),
+    msg
+  )];
+}
+function activacionView(){
+  const codigo=el('input',{type:'text',placeholder:'Tu código de activación',required:true,autocomplete:'off',autocapitalize:'characters',spellcheck:false});
+  const msg=el('p',{role:'status',style:'color:#6d2a5b;font-size:13px',textContent:activacionError});
+  const submit=el('button',{className:'pri',type:'submit',textContent:'Activar Mi Gastito'});
+  const fm=el('form',{onsubmit:async e=>{
+    e.preventDefault();
+    const cod=codigo.value.trim().toUpperCase();
+    if(!cod){msg.textContent='Escribe tu código de activación.';return}
+    submit.disabled=true;msg.textContent='Activando…';
+    try{
+      const {data,error}=await sb.rpc('canjear_codigo_hogar',{p_codigo:cod});
+      if(error)throw error;
+      if(data===false||(data&&typeof data==='object'&&data.ok===false))throw new Error('codigo_invalido');
+      await verificarActivacion();
+      if(activada){
+        msg.textContent='¡Activado! Bienvenida a Mi Gastito 💸';
+        await cargarDatosSiActivo();
+        render();return;
+      }
+      msg.textContent=activacionError||'El código se canjeó, pero tu activación aún no aparece. Espera unos segundos y toca “Ya activé, verificar”.';
+    }catch(err){
+      console.warn('Activación:',err?.message||err);
+      msg.textContent=err?.message==='codigo_invalido'?'Ese código no es válido o ya fue usado. Revisa que esté bien escrito.':'No se pudo activar. Revisa tu conexión e inténtalo de nuevo.';
+    }
+    submit.disabled=false;
+  }},
+    el('h3',{textContent:'💸 Activa Mi Gastito'}),
+    el('p',{textContent:'Mi Gastito cuesta $49 mensuales o $299 la anualidad. Incluye tus gastos, ingresos, pagos fijos, presupuesto, deudas, ahorro, agenda y respaldo en la nube.'}),
+    pagoAnualidadHogar(),pagoMensualidadHogar(),
+    el('p',{textContent:'¿Ya pagaste? Pide tu código de activación por WhatsApp y escríbelo aquí. Sin código no se puede entrar.'}),
+    el('div',{className:'acts'},pedirCodigoWhatsAppHogar()),
+    el('label',{},'Código de activación',codigo),
+    el('div',{className:'acts'},submit,
+      btn('Ya activé, verificar',async()=>{msg.textContent='Verificando…';await verificarActivacion();await cargarDatosSiActivo();render();}),
+      btn('Cerrar sesión',async()=>{await sb.auth.signOut();})
+    ),
+    msg
+  );
+  return [el('div',{className:'card'},fm)];
+}
+async function enterSession(user){
+  sessionUser=user;authChecked=true;
+  if(!user){
+    activada=null;activacionPara=null;activacionError='';venceEn=null;datosPara=null;
+    householdId=null;householdMissing=false;cloudReady=false;
+    render();return;
+  }
+  if(activacionPara!==user.id){
+    activacionPara=user.id;activada=null;activacionError='';venceEn=null;datosPara=null;
+    householdId=null;householdMissing=false;cloudReady=false;
+    render();
+    await verificarActivacion();
+  }
+  await cargarDatosSiActivo();
+  render();
 }
 
 function authView(){
@@ -273,12 +425,30 @@ function authView(){
     }catch(err){msg.textContent=err.message||'No se pudo completar.';}
   },'pri');
   const toggle=btn(authMode==='login'?'¿No tienes cuenta? Regístrate':'Ya tengo cuenta',()=>{authMode=authMode==='login'?'signup':'login';render();});
+  const trae=[
+    ['🏠 Inicio','Tu dinero del mes de un vistazo.'],
+    ['🛒 Gastos','Registra en qué se va tu dinero.'],
+    ['💰 Ingresos','Lleva el control de lo que entra.'],
+    ['🧾 Pagos fijos','No olvides ningún pago del mes.'],
+    ['📊 Presupuesto','Pon límites por categoría.'],
+    ['💳 Deudas','Mira cuánto debes y cuánto falta.'],
+    ['🐷 Ahorro','Aparta para tus metas.'],
+    ['📅 Agenda','Citas y pendientes de tu familia.'],
+    ['☁️ Respaldo en la nube','Tus cuentas seguras y sincronizadas.'],
+    ['🎨 Colores','Elige el tono de Mi Gastito.']
+  ];
   return [el('div',{className:'card'},
     el('h3',{textContent:authMode==='login'?'Iniciar sesión':'Crear cuenta nueva'}),
     el('label',{},'Correo',email),
     el('label',{},'Contraseña',pass),
     el('div',{className:'acts'},submit,toggle),
     msg
+  ),
+  el('section',{className:'trae'},
+    el('h3',{textContent:'✦ Esto trae Mi Gastito ✦'}),
+    el('div',{className:'trae-grid'},...trae.map(([t,d])=>el('div',{className:'mini'},el('b',{textContent:t}),el('span',{textContent:d})))),
+    pagoAnualidadHogar(),
+    pagoMensualidadHogar()
   )];
 }
 
@@ -347,30 +517,27 @@ const ymd=d=>d.replace(/-/g,''),nextDay=d=>{const x=new Date(d+'T12:00');x.setDa
 function span(r){if(!r.hora)return [ymd(r.fecha),nextDay(r.fecha)];const a=new Date(r.fecha+'T'+r.hora),f=d=>ymd(d.toLocaleDateString('sv'))+'T'+d.toTimeString().slice(0,8).replace(/:/g,'');return [f(a),f(new Date(+a+36e5))]}
 const who=r=>r.quien&&r.quien!=='Todos'?' ('+r.quien+')':'';
 const gcal=r=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.desc+who(r))+'&dates='+span(r).join('/');
-function ics(list){if(!list.length)return alert('No hay citas próximas.');const esc=t=>t.replace(/([\\;,])/g,'\\$1').replace(/\n/g,'\\n'),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');const ev=list.flatMap(r=>{const [a,b]=span(r),v=r.hora?'':';VALUE=DATE';return ['BEGIN:VEVENT','UID:'+r.id+'@hogar','DTSTAMP:'+stamp,'DTSTART'+v+':'+a,'DTEND'+v+':'+b,'SUMMARY:'+esc(r.desc+who(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Recordatorio','TRIGGER:-PT'+(r.hora?'1H':'6H'),'END:VALARM','END:VEVENT']});el('a',{href:URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mi hogar en orden//ES',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'})),download:'citas.ics'}).click()}
+function ics(list){if(!list.length)return alert('No hay citas próximas.');const esc=t=>t.replace(/([\\;,])/g,'\\$1').replace(/\n/g,'\\n'),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');const ev=list.flatMap(r=>{const [a,b]=span(r),v=r.hora?'':';VALUE=DATE';return ['BEGIN:VEVENT','UID:'+r.id+'@hogar','DTSTAMP:'+stamp,'DTSTART'+v+':'+a,'DTEND'+v+':'+b,'SUMMARY:'+esc(r.desc+who(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Recordatorio','TRIGGER:-PT'+(r.hora?'1H':'6H'),'END:VALARM','END:VEVENT']});el('a',{href:URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mi Gastito//ES',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'})),download:'citas.ics'}).click()}
 let cm=day().slice(0,7),sel=day();
 function family(){const names=db.miembros||[],inputs=[0,1,2,3,4].map(i=>el('input',{value:names[i]||'',maxLength:30,placeholder:'Integrante '+(i+1)}));$('#d').replaceChildren(el('h3',{textContent:'Mi familia (hasta 5)'}),...inputs.map(i=>el('label',{},i)),el('div',{className:'acts'},btn('Guardar',async()=>{db.miembros=inputs.map(i=>i.value.trim()).filter(Boolean);saveLocal();await pushAllCloud();$('#d').close()},'pri'),btn('Cancelar',()=>$('#d').close())));$('#d').showModal()}
 function agenda(){const [y,m]=cm.split('-').map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate();const move=k=>{const x=new Date(y,m-1+k,1);cm=x.toLocaleDateString('sv').slice(0,7);sel=cm+'-01';render()};const grid=el('div',{className:'cal'},...['L','M','M','J','V','S','D'].map(t=>el('b',{textContent:t})),...Array.from({length:first},()=>el('span')));for(let i=1;i<=n;i++){const d=cm+'-'+String(i).padStart(2,'0'),c=db.pendientes.filter(x=>x.fecha===d).length;const b=btn(i+(c?' •':''),()=>{sel=d;render()},d===sel?'pri':'');b.setAttribute('aria-label',d+', '+c+' citas');if(d===day())b.style.fontWeight='900';grid.append(b)}const list=db.pendientes.filter(x=>x.fecha===sel).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));return [el('div',{className:'acts'},btn('‹',()=>move(-1)),el('b',{textContent:new Date(y,m-1,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'})}),btn('›',()=>move(1)),btn('Mi familia',family)),grid,el('h3',{textContent:new Date(sel+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}),btn('Agregar cita este día',()=>form('pendientes',{fecha:sel}),'pri'),...list.map(r=>card('pendientes',r)),el('p',{},btn('Pasar todas las próximas al teléfono',()=>ics(db.pendientes.filter(x=>x.fecha>=day()&&x.estado!=='Hecho'))))]}
-function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.fijos.filter(f=>!paid(f)).sort((a,b)=>a.dia-b.dia);const k=[['Ingresos',ing],['Gastado',sum(g)],['Disponible',ing-sum(g)],['Falta por pagar',sum(falta)],['Libre tras pagos fijos',ing-sum(g)-sum(falta)]];const cats=CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c)),lim=Number(db.presupuestos.find(p=>p.cat===c)?.monto||0);if(!v&&!lim)return '';return el('div',{className:'card'},el('b',{textContent:c}),el('div',{textContent:money(v)+(lim?' de '+money(lim)+(v>lim?'. Te pasaste por '+money(v-lim):''):'')}),el('progress',{max:lim||sum(g)||1,value:v}))});const m=el('input',{type:'month',value:mes,onchange:()=>{mes=m.value||day().slice(0,7);render()}});return [el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),el('h3',{textContent:'En qué se va el dinero'}),...cats,el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-hogar-'+day()+'.json'}).click()),el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();await pushAllCloud();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
+function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.fijos.filter(f=>!paid(f)).sort((a,b)=>a.dia-b.dia);const k=[['Ingresos',ing],['Gastado',sum(g)],['Disponible',ing-sum(g)],['Falta por pagar',sum(falta)],['Libre tras pagos fijos',ing-sum(g)-sum(falta)]];const cats=CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c)),lim=Number(db.presupuestos.find(p=>p.cat===c)?.monto||0);if(!v&&!lim)return '';return el('div',{className:'card'},el('b',{textContent:c}),el('div',{textContent:money(v)+(lim?' de '+money(lim)+(v>lim?'. Te pasaste por '+money(v-lim):''):'')}),el('progress',{max:lim||sum(g)||1,value:v}))});const m=el('input',{type:'month',value:mes,onchange:()=>{mes=m.value||day().slice(0,7);render()}});const avisoVenc=avisoVencimientoCard();return [...(avisoVenc?[avisoVenc]:[]),el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),el('h3',{textContent:'En qué se va el dinero'}),...cats,el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-mi-gastito-'+day()+'.json'}).click()),el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();await pushAllCloud();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
 function render(){
+  if(!authChecked){$('#nav').replaceChildren();$('#m').replaceChildren(el('div',{className:'card'},el('h3',{textContent:'Cargando…'})));return;}
   if(!sessionUser){$('#nav').replaceChildren();$('#m').replaceChildren(...authView());return;}
+  if(activada===null){$('#nav').replaceChildren();$('#m').replaceChildren(el('div',{className:'card'},el('h3',{textContent:'Verificando tu activación…'})));return;}
+  if(!activada){$('#nav').replaceChildren();$('#m').replaceChildren(...activacionView());return;}
+  if(accesoVencido()){$('#nav').replaceChildren();$('#m').replaceChildren(...pausaView());return;}
   if(householdMissing||!householdId){$('#nav').replaceChildren();$('#m').replaceChildren(...noHouseholdView());return;}
   $('#nav').replaceChildren(...['inicio',...Object.keys(S)].map(k=>{const b=btn(S[k]?.[0]||'Inicio',()=>{view=k;render()});b.setAttribute('aria-current',k===view);return b}));
   $('#m').replaceChildren(...(view==='inicio'?home():view==='pendientes'?agenda():[btn('Agregar',()=>form(view,{}),'pri'),...[...db[view]].reverse().map(r=>card(view,r))]));
 }
 
+render();
 (async()=>{
   const {data:{session}}=await sb.auth.getSession();
-  sessionUser=session?.user||null;
-  await resolveHousehold();
-  await syncFromCloud();
-  render();
-  sb.auth.onAuthStateChange(async(_e,s)=>{
-    sessionUser=s?.user||null;
-    await resolveHousehold();
-    await syncFromCloud();
-    render();
-  });
+  await enterSession(session?.user||null);
+  sb.auth.onAuthStateChange(async(_e,s)=>{await enterSession(s?.user||null);});
 })();
 </script>
 <script>
