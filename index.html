@@ -1,5 +1,5 @@
 <!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mi hogar en orden</title>
+<title>Mi hogar en orden</title><meta name="description" content="Tu hogar en orden: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:type" content="website"><meta property="og:site_name" content="Mi hogar en orden"><meta property="og:title" content="Mi hogar en orden"><meta property="og:description" content="Tu hogar en orden: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:url" content="https://app-hogar.pages.dev/"><meta property="og:locale" content="es_MX"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Mi hogar en orden"><meta name="twitter:description" content="Tu hogar en orden: gastos, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube.">
 <meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi hogar">
@@ -14,7 +14,6 @@ input,select,textarea{display:block;width:100%;font:inherit;font-size:16px;paddi
 label{display:block;margin:10px 0}.card{background:#fff;border:1px solid #eedbe6;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpis .card{margin:0}.kpis b{display:block;font-size:24px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:10px}.cal button{padding:9px 0;min-width:0}progress{width:100%;accent-color:#b83b72}dialog{width:min(520px,94vw);border:0;border-radius:12px}dialog::backdrop{background:#0007}footer{text-align:center;font-size:13px;color:#7a5a72}
-
 :root{color-scheme:only light}
 body{-webkit-text-size-adjust:100%}
 header{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;border:0;font-size:21px}
@@ -46,19 +45,19 @@ footer{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 const SUPABASE_URL='https://zyqpdvktmkwxwnrlsdkz.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp5cXBkdmt0bWt3eHducmxzZGt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NjA0NjUsImV4cCI6MjExNDEzNjQ2NX0._-sVyBGjlvqU6nRmJ3WfM2HBz_nOYRuxMIZDTVCb2Ss';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
 const $=s=>document.querySelector(s),KEY='hogar_v1';
 const CAT=['Vivienda','Servicios básicos','Despensa','Salud','Educación e hijos','Transporte','Diversión','Ropa y cuidado personal','Mascotas','Deudas','Ahorro','Otros'];
 const C=['cat','Categoría',CAT],M=(f,l)=>[f,l,'number'],D=['desc','Concepto'];
 const S={
-gastos:['Gastos',[D,C,M('monto','Monto ($)'),['fecha','Fecha','date'],['forma','Forma de pago',['Efectivo','Débito','Crédito','Transferencia']],['quien','Para quién','who']]],
-ingresos:['Ingresos',[D,M('monto','Monto ($)'),['fecha','Fecha','date']]],
-fijos:['Pagos fijos',[D,C,M('monto','Monto aproximado ($)'),M('dia','Día límite de pago (1 a 31)')]],
-presupuestos:['Presupuesto',[C,M('monto','Límite al mes ($)')]],
-deudas:['Deudas',[D,M('total','Deuda total ($)'),M('previo','Ya pagado antes de usar la app ($)')]],
-metas:['Ahorro',[D,M('total','Meta ($)'),M('previo','Ya ahorrado antes de usar la app ($)')]],
-pendientes:['Agenda',[['desc','Cita, trámite o pendiente'],['fecha','Fecha','date'],['hora','Hora (opcional)','time'],['quien','Para quién','who'],['estado','Estado',['Por hacer','Hecho']]]]};
-let db,view='inicio',mes,locked=false,sessionUser=null,householdId=null,authMode='login';
+  gastos:['Gastos',[D,C,M('monto','Monto ($)'),['fecha','Fecha','date'],['forma','Forma de pago',['Efectivo','Débito','Crédito','Transferencia']],['quien','Para quién','who']]],
+  ingresos:['Ingresos',[D,M('monto','Monto ($)'),['fecha','Fecha','date']]],
+  fijos:['Pagos fijos',[D,C,M('monto','Monto aproximado ($)'),M('dia','Día límite de pago (1 a 31)')]],
+  presupuestos:['Presupuesto',[C,M('monto','Límite al mes ($)')]],
+  deudas:['Deudas',[D,M('total','Deuda total ($)'),M('previo','Ya pagado antes de usar la app ($)')]],
+  metas:['Ahorro',[D,M('total','Meta ($)'),M('previo','Ya ahorrado antes de usar la app ($)')]],
+  pendientes:['Agenda',[['desc','Cita, trámite o pendiente'],['fecha','Fecha','date'],['hora','Hora (opcional)','time'],['quien','Para quién','who'],['estado','Estado',['Por hacer','Hecho']]]]
+};
+let db,view='inicio',mes,locked=false,sessionUser=null,householdId=null,householdMissing=false,authMode='login',cloudReady=false;
 const empty=()=>Object.fromEntries(Object.keys(S).map(k=>[k,[]]));
 const valid=o=>o&&Object.keys(S).every(k=>Array.isArray(o[k]));
 try{const r=localStorage.getItem(KEY);db=r?JSON.parse(r):empty();if(!valid(db))throw 0}catch{db=empty();locked=true}
@@ -71,46 +70,188 @@ const money=n=>Number(n||0).toLocaleString('es-MX',{style:'currency',currency:'M
 const sum=a=>a.reduce((s,x)=>s+Number(x.monto||0),0);
 const inMonth=k=>db[k].filter(x=>x.fecha?.startsWith(mes));
 const paid=f=>inMonth('gastos').some(g=>g.fijo===f.id);
+const isUuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||''));
 
 async function resolveHousehold(){
+  householdMissing=false;
   if(!sessionUser){householdId=null;return;}
   const {data,error}=await sb.from('household_members').select('household_id').eq('user_id',sessionUser.id).limit(1).maybeSingle();
-  if(!error&&data)householdId=data.household_id;
+  if(!error&&data){householdId=data.household_id;}
+  else{householdId=null;householdMissing=true;if(error)console.warn('Household:',error.message);}
+}
+
+async function pullTable(table,mapFn,orderCol){
+  let q=sb.from(table).select('*').eq('household_id',householdId);
+  if(orderCol)q=q.order(orderCol,{ascending:false});
+  const {data,error}=await q;
+  return error?null:(data||[]).map(mapFn);
+}
+
+/* Borra en una tabla los registros del hogar que ya no están en db,
+   para que un registro borrado no reviva al sincronizar. */
+async function reconcileTable(table,localIds){
+  const keep=new Set(localIds.map(String));
+  const {data,error}=await sb.from(table).select('id').eq('household_id',householdId);
+  if(error){console.warn('Reconcile '+table+':',error.message);return;}
+  const toDelete=(data||[]).map(r=>r.id).filter(id=>!keep.has(String(id)));
+  if(!toDelete.length)return;
+  const {error:delErr}=await sb.from(table).delete().eq('household_id',householdId).in('id',toDelete);
+  if(delErr)console.warn('Delete '+table+':',delErr.message);
+}
+
+async function pushAllCloud(){
+  if(!sessionUser||!householdId||!cloudReady)return;
+  const payload=Object.fromEntries(Object.keys(S).map(k=>[k,db[k]||[]]));
+  const {error:bakErr}=await sb.from('household_backups').upsert({
+    household_id:householdId,
+    members:db.miembros||[],
+    payload,
+    updated_by:sessionUser.id,
+    updated_at:new Date().toISOString()
+  },{onConflict:'household_id'});
+  if(bakErr)console.warn('Backup sync:',bakErr.message);
+
+  if(db.ingresos?.length){
+    await sb.from('incomes').upsert(db.ingresos.map(x=>({
+      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
+      concept:x.desc||'Ingreso',amount:Number(x.monto||0),received_on:x.fecha||day()
+    })));
+  }
+  if(db.fijos?.length){
+    await sb.from('fixed_bills').upsert(db.fijos.map(x=>({
+      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
+      concept:x.desc||'Fijo',category:x.cat||'Otros',amount:Number(x.monto||0),due_day:Number(x.dia||1)
+    })));
+  }
+  if(db.presupuestos?.length){
+    await sb.from('budgets').upsert(db.presupuestos.map(x=>({
+      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
+      category:x.cat||'Otros',monthly_limit:Number(x.monto||0)
+    })));
+  }
+  if(db.deudas?.length){
+    await sb.from('debts').upsert(db.deudas.map(x=>({
+      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
+      concept:x.desc||'Deuda',total:Number(x.total||0),prior_paid:Number(x.previo||0)
+    })));
+  }
+  if(db.metas?.length){
+    await sb.from('goals').upsert(db.metas.map(x=>({
+      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
+      concept:x.desc||'Meta',total:Number(x.total||0),prior_saved:Number(x.previo||0)
+    })));
+  }
+  if(db.pendientes?.length){
+    await sb.from('tasks').upsert(db.pendientes.map(x=>({
+      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
+      concept:x.desc||'Cita',due_date:x.fecha||day(),due_time:x.hora||null,
+      who:x.quien||'Todos',status:x.estado||'Por hacer'
+    })));
+  }
+  /* Reconciliación de borrados: lo que ya no está en db se borra en Supabase.
+     En gastos solo se conservan los id que existen en la tabla expenses (uuid);
+     un gasto local sin uuid aún no está en la nube y no debe borrar nada. */
+  await reconcileTable('expenses',(db.gastos||[]).filter(x=>isUuid(x.id)).map(x=>x.id));
+  await reconcileTable('incomes',(db.ingresos||[]).map(x=>x.id));
+  await reconcileTable('fixed_bills',(db.fijos||[]).map(x=>x.id));
+  await reconcileTable('budgets',(db.presupuestos||[]).map(x=>x.id));
+  await reconcileTable('debts',(db.deudas||[]).map(x=>x.id));
+  await reconcileTable('goals',(db.metas||[]).map(x=>x.id));
+  await reconcileTable('tasks',(db.pendientes||[]).map(x=>x.id));
 }
 
 async function syncFromCloud(){
-  if(!householdId)return;
-  const {data,error}=await sb.from('expenses').select('*').eq('household_id',householdId).order('spent_on',{ascending:false});
-  if(error)return;
-  db.gastos=(data||[]).map(row=>({
-    id:row.id,
-    desc:row.concept,
-    cat:row.category||'Otros',
-    monto:row.amount,
-    fecha:row.spent_on,
-    forma:'Transferencia',
-    quien:'Todos'
-  }));
+  if(!householdId){cloudReady=false;return;}
+  cloudReady=false;
+  /* Las colecciones se reemplazan aunque vengan vacías: si en la nube ya no
+     hay registros, tampoco deben quedar datos viejos en este navegador. */
+  const expenses=await pullTable('expenses',r=>({
+    id:r.id,desc:r.concept,cat:r.category||'Otros',monto:Number(r.amount||0),
+    fecha:r.spent_on,forma:'Transferencia',quien:'Todos'
+  }),'spent_on');
+  if(expenses!==null)db.gastos=expenses;
+
+  const incomes=await pullTable('incomes',r=>({id:r.id,desc:r.concept,monto:Number(r.amount||0),fecha:r.received_on}),'received_on');
+  if(incomes!==null)db.ingresos=incomes;
+
+  const bills=await pullTable('fixed_bills',r=>({id:r.id,desc:r.concept,cat:r.category||'Otros',monto:Number(r.amount||0),dia:Number(r.due_day||1)}));
+  if(bills!==null)db.fijos=bills;
+
+  const budgets=await pullTable('budgets',r=>({id:r.id,cat:r.category,monto:Number(r.monthly_limit||0)}));
+  if(budgets!==null)db.presupuestos=budgets;
+
+  const debts=await pullTable('debts',r=>({id:r.id,desc:r.concept,total:Number(r.total||0),previo:Number(r.prior_paid||0)}));
+  if(debts!==null)db.deudas=debts;
+
+  const goals=await pullTable('goals',r=>({id:r.id,desc:r.concept,total:Number(r.total||0),previo:Number(r.prior_saved||0)}));
+  if(goals!==null)db.metas=goals;
+
+  const tasks=await pullTable('tasks',r=>({id:r.id,desc:r.concept,fecha:r.due_date,hora:r.due_time||'',quien:r.who||'Todos',estado:r.status||'Por hacer'}));
+  if(tasks!==null)db.pendientes=tasks;
+
+  const {data:bak}=await sb.from('household_backups').select('members,payload').eq('household_id',householdId).maybeSingle();
+  if(bak){
+    if(Array.isArray(bak.members)&&bak.members.length)db.miembros=bak.members;
+    if(bak.payload&&typeof bak.payload==='object'){
+      /* El respaldo solo completa lo que las tablas no traen (forma de pago,
+         quién, fijo/deuda/meta de un gasto). No revive registros borrados:
+         solo se usa para colecciones que la nube devolvió vacías y cuyo
+         respaldo también refleja el último guardado. */
+      for(const k of Object.keys(S)){
+        if(!db[k]?.length&&Array.isArray(bak.payload[k])&&bak.payload[k].length&&k==='gastos'){
+          /* Gastos: si expenses está vacía pero el respaldo trae gastos,
+             son gastos locales aún no subidos; se conservan tal cual. */
+          db[k]=bak.payload[k];
+        }
+      }
+      /* Detalles extra de gastos que expenses no guarda. */
+      if(Array.isArray(bak.payload.gastos)){
+        const extra=new Map(bak.payload.gastos.map(g=>[String(g.id),g]));
+        db.gastos=db.gastos.map(g=>{
+          const e=extra.get(String(g.id));
+          return e?{...g,forma:e.forma||g.forma,quien:e.quien||g.quien,fijo:e.fijo,deuda:e.deuda,meta:e.meta}:g;
+        });
+      }
+    }
+  }
+  locked=false;
   saveLocal();
+  cloudReady=true;
 }
 
 async function addExpenseCloud(n){
   if(!sessionUser||!householdId)return;
   const {data,error}=await sb.from('expenses').insert({
-    household_id:householdId,
-    created_by:sessionUser.id,
-    concept:n.desc,
-    amount:Number(n.monto||0),
-    category:n.cat||'Otros',
-    spent_on:n.fecha||day()
+    household_id:householdId,created_by:sessionUser.id,concept:n.desc,
+    amount:Number(n.monto||0),category:n.cat||'Otros',spent_on:n.fecha||day()
   }).select().single();
   if(error)throw error;
   n.id=data.id;
 }
 
+async function updateExpenseCloud(n){
+  if(!sessionUser||!householdId)return;
+  if(!isUuid(n.id)){await addExpenseCloud(n);return;}
+  const {data,error}=await sb.from('expenses').update({
+    concept:n.desc,amount:Number(n.monto||0),
+    category:n.cat||'Otros',spent_on:n.fecha||day()
+  }).eq('id',n.id).eq('household_id',householdId).select();
+  if(error)throw error;
+  if(!data||!data.length)await addExpenseCloud(n);
+}
+
 async function deleteExpenseCloud(id){
-  if(!householdId||!id)return;
+  if(!householdId||!id||!isUuid(id))return;
   const {error}=await sb.from('expenses').delete().eq('id',id).eq('household_id',householdId);
+  if(error)throw error;
+}
+
+async function deleteRowCloud(k,id){
+  if(!householdId||!id)return;
+  const tblMap={ingresos:'incomes',fijos:'fixed_bills',presupuestos:'budgets',deudas:'debts',metas:'goals',pendientes:'tasks'};
+  const tbl=tblMap[k];
+  if(!tbl)return;
+  const {error}=await sb.from(tbl).delete().eq('id',String(id)).eq('household_id',householdId);
   if(error)throw error;
 }
 
@@ -141,75 +282,79 @@ function authView(){
   )];
 }
 
+function noHouseholdView(){
+  return [el('div',{className:'card'},
+    el('h3',{textContent:'Tu hogar aún no está creado o vinculado'}),
+    el('p',{textContent:'Ya iniciaste sesión, pero tu cuenta todavía no está vinculada a ningún hogar, así que la app no puede mostrar ni sincronizar tus cuentas. Pide a quien administra tu hogar que te vincule, o entra con la cuenta que ya tiene hogar. Si acabas de registrarte, tu hogar aún no se ha creado.'}),
+    el('div',{className:'acts'},
+      btn('Volver a revisar',async()=>{await resolveHousehold();await syncFromCloud();render();},'pri'),
+      btn('Cerrar sesión',async()=>{await sb.auth.signOut();})
+    )
+  )];
+}
+
 function form(k,r){
-const inputs={};
-const fields=S[k][1].map(([f,l,t])=>{const o=t==='who'?[...new Set(['Todos',...(db.miembros||[]),...(r[f]?[r[f]]:[])])]:t;const i=Array.isArray(o)?el('select',{},...o.map(x=>new Option(x,x))):el('input',{type:t||'text'});
-if(t==='number'){i.min=0;i.step='any'}
-if(r[f]!=null)i.value=r[f];else if(f==='fecha')i.value=day();
-i.required=['desc','monto','total','fecha'].includes(f);inputs[f]=i;return el('label',{},l,i)});
-$('#d').replaceChildren(el('form',{onsubmit:async e=>{e.preventDefault();const n={...r,id:r.id||Date.now().toString(36)};for(const f in inputs)n[f]=inputs[f].value;
-if(k==='presupuestos'&&db[k].some(x=>x.cat===n.cat&&x.id!==n.id))return alert('Esa categoría ya tiene presupuesto. Edítalo.');
-try{
-  if(k==='gastos'&&!r.id)await addExpenseCloud(n);
-  const i=db[k].findIndex(x=>x.id===n.id);i<0?db[k].push(n):db[k][i]=n;
-  saveLocal();$('#d').close();render();
-}catch(err){alert(err.message||'No se pudo guardar en la nube.');}
-}},
-el('h3',{textContent:S[k][0]}),...fields,el('div',{className:'acts'},el('button',{className:'pri',textContent:'Guardar'}),el('button',{type:'button',textContent:'Cancelar',onclick:()=>$('#d').close()}))));
-$('#d').showModal()}
+  const inputs={};
+  const fields=S[k][1].map(([f,l,t])=>{
+    const o=t==='who'?[...new Set(['Todos',...(db.miembros||[]),...(r[f]?[r[f]]:[])])]:t;
+    const i=Array.isArray(o)?el('select',{},...o.map(x=>new Option(x,x))):el('input',{type:t||'text'});
+    if(t==='number'){i.min=0;i.step='any'}
+    if(r[f]!=null)i.value=r[f];else if(f==='fecha')i.value=day();
+    i.required=['desc','monto','total','fecha'].includes(f);
+    inputs[f]=i;
+    return el('label',{},l,i);
+  });
+  $('#d').replaceChildren(el('form',{onsubmit:async e=>{
+    e.preventDefault();
+    const n={...r,id:r.id||Date.now().toString(36)};
+    for(const f in inputs)n[f]=inputs[f].value;
+    if(k==='presupuestos'&&db[k].some(x=>x.cat===n.cat&&x.id!==n.id))return alert('Esa categoría ya tiene presupuesto. Edítalo.');
+    try{
+      if(k==='gastos'&&!r.id)await addExpenseCloud(n);
+      else if(k==='gastos'&&r.id)await updateExpenseCloud(n);
+      const i=db[k].findIndex(x=>x.id===n.id);
+      i<0?db[k].push(n):db[k][i]=n;
+      saveLocal();
+      await pushAllCloud();
+      $('#d').close();
+      render();
+    }catch(err){alert(err.message||'No se pudo guardar en la nube.');}
+  }},el('h3',{textContent:S[k][0]}),...fields,el('div',{className:'acts'},el('button',{className:'pri',textContent:'Guardar'}),el('button',{type:'button',textContent:'Cancelar',onclick:()=>$('#d').close()}))));
+  $('#d').showModal();
+}
 
 function card(k,r){
-const lines=S[k][1].filter(([f])=>f!=='desc'&&f!=='previo'&&r[f]).map(([f,l])=>el('div',{textContent:l.replace(' ($)','')+': '+(['monto','total'].includes(f)?money(r[f]):r[f])}));
-const acts=[btn('Editar',()=>form(k,r)),btn('Borrar',async()=>{if(confirm('¿Borrar este registro?')){
-  try{if(k==='gastos')await deleteExpenseCloud(r.id);}catch{}
-  db[k]=db[k].filter(x=>x!==r);saveLocal();render();
-}})];
-if(k==='fijos'){if(paid(r))lines.push(el('b',{textContent:'✓ Pagado este mes'}));else acts.unshift(btn('Marcar pagado',()=>form('gastos',{desc:r.desc,cat:r.cat,monto:r.monto,fijo:r.id,fecha:mes===day().slice(0,7)?day():mes+'-01'}),'pri'))}
-if(k==='deudas'||k==='metas'){const key=k==='deudas'?'deuda':'meta',done=Number(r.previo||0)+sum(db.gastos.filter(g=>g[key]===r.id));
-lines.push(el('div',{textContent:(k==='deudas'?'Pagado: ':'Ahorrado: ')+money(done)+'. Falta: '+money(Math.max(0,r.total-done))}),el('progress',{max:r.total||1,value:done}));
-acts.unshift(btn(k==='deudas'?'Registrar abono':'Apartar ahorro',()=>form('gastos',{desc:r.desc,cat:k==='deudas'?'Deudas':'Ahorro',[key]:r.id}),'pri'))}
-if(k==='pendientes')acts.unshift(btn('Calendario del teléfono',()=>ics([r]),'pri'),el('a',{className:'btn',textContent:'Google Calendar',target:'_blank',rel:'noopener',href:gcal(r)}));
-return el('div',{className:'card'},el('b',{textContent:r.desc||r.cat}),...lines,el('div',{className:'acts'},...acts))}
+  const lines=S[k][1].filter(([f])=>f!=='desc'&&f!=='previo'&&r[f]).map(([f,l])=>el('div',{textContent:l.replace(' ($)','')+': '+(['monto','total'].includes(f)?money(r[f]):r[f])}));
+  const acts=[btn('Editar',()=>form(k,r)),btn('Borrar',async()=>{
+    if(confirm('¿Borrar este registro?')){
+      try{
+        if(k==='gastos')await deleteExpenseCloud(r.id);
+        else await deleteRowCloud(k,r.id);
+      }catch(err){alert(err.message||'No se pudo borrar en la nube.');return;}
+      db[k]=db[k].filter(x=>x!==r);
+      saveLocal();
+      await pushAllCloud();
+      render();
+    }
+  })];
+  if(k==='fijos'){if(paid(r))lines.push(el('b',{textContent:'✓ Pagado este mes'}));else acts.unshift(btn('Marcar pagado',()=>form('gastos',{desc:r.desc,cat:r.cat,monto:r.monto,fijo:r.id,fecha:mes===day().slice(0,7)?day():mes+'-01'}),'pri'))}
+  if(k==='deudas'||k==='metas'){const key=k==='deudas'?'deuda':'meta',done=Number(r.previo||0)+sum(db.gastos.filter(g=>g[key]===r.id));lines.push(el('div',{textContent:(k==='deudas'?'Pagado: ':'Ahorrado: ')+money(done)+'. Falta: '+money(Math.max(0,r.total-done))}),el('progress',{max:r.total||1,value:done}));acts.unshift(btn(k==='deudas'?'Registrar abono':'Apartar ahorro',()=>form('gastos',{desc:r.desc,cat:k==='deudas'?'Deudas':'Ahorro',[key]:r.id}),'pri'))}
+  if(k==='pendientes')acts.unshift(btn('Calendario del teléfono',()=>ics([r]),'pri'),el('a',{className:'btn',textContent:'Google Calendar',target:'_blank',rel:'noopener',href:gcal(r)}));
+  return el('div',{className:'card'},el('b',{textContent:r.desc||r.cat}),...lines,el('div',{className:'acts'},...acts));
+}
 
 const ymd=d=>d.replace(/-/g,''),nextDay=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+1);return ymd(x.toLocaleDateString('sv'))};
 function span(r){if(!r.hora)return [ymd(r.fecha),nextDay(r.fecha)];const a=new Date(r.fecha+'T'+r.hora),f=d=>ymd(d.toLocaleDateString('sv'))+'T'+d.toTimeString().slice(0,8).replace(/:/g,'');return [f(a),f(new Date(+a+36e5))]}
 const who=r=>r.quien&&r.quien!=='Todos'?' ('+r.quien+')':'';
 const gcal=r=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(r.desc+who(r))+'&dates='+span(r).join('/');
-function ics(list){if(!list.length)return alert('No hay citas próximas.');const esc=t=>t.replace(/([\\;,])/g,'\\$1').replace(/\n/g,'\\n'),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
-const ev=list.flatMap(r=>{const [a,b]=span(r),v=r.hora?'':';VALUE=DATE';return ['BEGIN:VEVENT','UID:'+r.id+'@hogar','DTSTAMP:'+stamp,'DTSTART'+v+':'+a,'DTEND'+v+':'+b,'SUMMARY:'+esc(r.desc+who(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Recordatorio','TRIGGER:-PT'+(r.hora?'1H':'6H'),'END:VALARM','END:VEVENT']});
-el('a',{href:URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mi hogar en orden//ES',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'})),download:'citas.ics'}).click()}
+function ics(list){if(!list.length)return alert('No hay citas próximas.');const esc=t=>t.replace(/([\\;,])/g,'\\$1').replace(/\n/g,'\\n'),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');const ev=list.flatMap(r=>{const [a,b]=span(r),v=r.hora?'':';VALUE=DATE';return ['BEGIN:VEVENT','UID:'+r.id+'@hogar','DTSTAMP:'+stamp,'DTSTART'+v+':'+a,'DTEND'+v+':'+b,'SUMMARY:'+esc(r.desc+who(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Recordatorio','TRIGGER:-PT'+(r.hora?'1H':'6H'),'END:VALARM','END:VEVENT']});el('a',{href:URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mi hogar en orden//ES',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'})),download:'citas.ics'}).click()}
 let cm=day().slice(0,7),sel=day();
-function family(){const names=db.miembros||[],inputs=[0,1,2,3,4].map(i=>el('input',{value:names[i]||'',maxLength:30,placeholder:'Integrante '+(i+1)}));
-$('#d').replaceChildren(el('h3',{textContent:'Mi familia (hasta 5)'}),...inputs.map(i=>el('label',{},i)),el('div',{className:'acts'},btn('Guardar',()=>{db.miembros=inputs.map(i=>i.value.trim()).filter(Boolean);saveLocal();$('#d').close()},'pri'),btn('Cancelar',()=>$('#d').close())));$('#d').showModal()}
-function agenda(){const [y,m]=cm.split('-').map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate();
-const move=k=>{const x=new Date(y,m-1+k,1);cm=x.toLocaleDateString('sv').slice(0,7);sel=cm+'-01';render()};
-const grid=el('div',{className:'cal'},...['L','M','M','J','V','S','D'].map(t=>el('b',{textContent:t})),...Array.from({length:first},()=>el('span')));
-for(let i=1;i<=n;i++){const d=cm+'-'+String(i).padStart(2,'0'),c=db.pendientes.filter(x=>x.fecha===d).length;
-const b=btn(i+(c?' •':''),()=>{sel=d;render()},d===sel?'pri':'');b.setAttribute('aria-label',d+', '+c+' citas');if(d===day())b.style.fontWeight='900';grid.append(b)}
-const list=db.pendientes.filter(x=>x.fecha===sel).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
-return [el('div',{className:'acts'},btn('‹',()=>move(-1)),el('b',{textContent:new Date(y,m-1,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'})}),btn('›',()=>move(1)),btn('Mi familia',family)),grid,
-el('h3',{textContent:new Date(sel+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}),
-btn('Agregar cita este día',()=>form('pendientes',{fecha:sel}),'pri'),...list.map(r=>card('pendientes',r)),
-el('p',{},btn('Pasar todas las próximas al teléfono',()=>ics(db.pendientes.filter(x=>x.fecha>=day()&&x.estado!=='Hecho'))))]}
-function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.fijos.filter(f=>!paid(f)).sort((a,b)=>a.dia-b.dia);
-const k=[['Ingresos',ing],['Gastado',sum(g)],['Disponible',ing-sum(g)],['Falta por pagar',sum(falta)],['Libre tras pagos fijos',ing-sum(g)-sum(falta)]];
-const cats=CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c)),lim=Number(db.presupuestos.find(p=>p.cat===c)?.monto||0);
-if(!v&&!lim)return '';return el('div',{className:'card'},el('b',{textContent:c}),el('div',{textContent:money(v)+(lim?' de '+money(lim)+(v>lim?'. Te pasaste por '+money(v-lim):''):'')}),el('progress',{max:lim||sum(g)||1,value:v}))});
-const m=el('input',{type:'month',value:mes,onchange:()=>{mes=m.value||day().slice(0,7);render()}});
-return [el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),
-el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),
-el('h3',{textContent:'En qué se va el dinero'}),...cats,
-el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),
-el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-hogar-'+day()+'.json'}).click()),
-el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),
-el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
-
+function family(){const names=db.miembros||[],inputs=[0,1,2,3,4].map(i=>el('input',{value:names[i]||'',maxLength:30,placeholder:'Integrante '+(i+1)}));$('#d').replaceChildren(el('h3',{textContent:'Mi familia (hasta 5)'}),...inputs.map(i=>el('label',{},i)),el('div',{className:'acts'},btn('Guardar',async()=>{db.miembros=inputs.map(i=>i.value.trim()).filter(Boolean);saveLocal();await pushAllCloud();$('#d').close()},'pri'),btn('Cancelar',()=>$('#d').close())));$('#d').showModal()}
+function agenda(){const [y,m]=cm.split('-').map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate();const move=k=>{const x=new Date(y,m-1+k,1);cm=x.toLocaleDateString('sv').slice(0,7);sel=cm+'-01';render()};const grid=el('div',{className:'cal'},...['L','M','M','J','V','S','D'].map(t=>el('b',{textContent:t})),...Array.from({length:first},()=>el('span')));for(let i=1;i<=n;i++){const d=cm+'-'+String(i).padStart(2,'0'),c=db.pendientes.filter(x=>x.fecha===d).length;const b=btn(i+(c?' •':''),()=>{sel=d;render()},d===sel?'pri':'');b.setAttribute('aria-label',d+', '+c+' citas');if(d===day())b.style.fontWeight='900';grid.append(b)}const list=db.pendientes.filter(x=>x.fecha===sel).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));return [el('div',{className:'acts'},btn('‹',()=>move(-1)),el('b',{textContent:new Date(y,m-1,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'})}),btn('›',()=>move(1)),btn('Mi familia',family)),grid,el('h3',{textContent:new Date(sel+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}),btn('Agregar cita este día',()=>form('pendientes',{fecha:sel}),'pri'),...list.map(r=>card('pendientes',r)),el('p',{},btn('Pasar todas las próximas al teléfono',()=>ics(db.pendientes.filter(x=>x.fecha>=day()&&x.estado!=='Hecho'))))]}
+function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.fijos.filter(f=>!paid(f)).sort((a,b)=>a.dia-b.dia);const k=[['Ingresos',ing],['Gastado',sum(g)],['Disponible',ing-sum(g)],['Falta por pagar',sum(falta)],['Libre tras pagos fijos',ing-sum(g)-sum(falta)]];const cats=CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c)),lim=Number(db.presupuestos.find(p=>p.cat===c)?.monto||0);if(!v&&!lim)return '';return el('div',{className:'card'},el('b',{textContent:c}),el('div',{textContent:money(v)+(lim?' de '+money(lim)+(v>lim?'. Te pasaste por '+money(v-lim):''):'')}),el('progress',{max:lim||sum(g)||1,value:v}))});const m=el('input',{type:'month',value:mes,onchange:()=>{mes=m.value||day().slice(0,7);render()}});return [el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),el('h3',{textContent:'En qué se va el dinero'}),...cats,el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-hogar-'+day()+'.json'}).click()),el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();await pushAllCloud();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
 function render(){
-  if(!sessionUser){
-    $('#nav').replaceChildren();
-    $('#m').replaceChildren(...authView());
-    return;
-  }
+  if(!sessionUser){$('#nav').replaceChildren();$('#m').replaceChildren(...authView());return;}
+  if(householdMissing||!householdId){$('#nav').replaceChildren();$('#m').replaceChildren(...noHouseholdView());return;}
   $('#nav').replaceChildren(...['inicio',...Object.keys(S)].map(k=>{const b=btn(S[k]?.[0]||'Inicio',()=>{view=k;render()});b.setAttribute('aria-current',k===view);return b}));
   $('#m').replaceChildren(...(view==='inicio'?home():view==='pendientes'?agenda():[btn('Agregar',()=>form(view,{}),'pri'),...[...db[view]].reverse().map(r=>card(view,r))]));
 }
@@ -227,22 +372,18 @@ function render(){
     render();
   });
 })();
-</script><script>
+</script>
+<script>
 (()=>{const st=document.querySelector('style'),orig=st.textContent,K='hogar_color';
 const BASE=['#b83b72','#fbe4ef','#fcf6fa','#3d2438','#e6cfdd','#eedbe6','#7a5a72','#6d2a5b','#ffffff'];
 const T=[['Ciruela','#b83b72'],['Lila lavanda','#7457b8'],['Rosa palo','#a85a66'],['Verde menta','#27766a'],['Coral durazno','#b4513a'],['Fucsia frambuesa','#c0266b'],['Azul lavanda','#4f68b0']];
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,p)=>'#'+rgb(a).map((v,i)=>Math.round(v*p+rgb(b)[i]*(1-p)).toString(16).padStart(2,'0')).join('');
 const lum=h=>rgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
-function apply(c){if(!/^#[0-9a-f]{6}$/i.test(c))return;const w='#ffffff';
-const n=[c,mix(c,w,.14),mix(c,w,.04),mix(c,'#222222',.2),mix(c,w,.26),mix(c,w,.18),mix(c,'#555555',.3),mix(c,'#000000',.4),lum(c)>.18?'#1a1a1a':w];
-st.textContent=BASE.reduce((s,b,i)=>s.split(b).join('§'+i+'§'),orig).replace(/§(\d)§/g,(m,i)=>n[i]);
-try{localStorage.setItem(K,c)}catch{}}
-const d=document.createElement('dialog');
-const pick=Object.assign(document.createElement('input'),{type:'color',value:'#b83b72',oninput:()=>apply(pick.value)});pick.style.height='48px';
+function apply(c){if(!/^#[0-9a-f]{6}$/i.test(c))return;const w='#ffffff';const n=[c,mix(c,w,.14),mix(c,w,.04),mix(c,'#222222',.2),mix(c,w,.26),mix(c,w,.18),mix(c,'#555555',.3),mix(c,'#000000',.4),lum(c)>.18?'#1a1a1a':w];st.textContent=BASE.reduce((s,b,i)=>s.split(b).join('§'+i+'§'),orig).replace(/§(\d)§/g,(m,i)=>n[i]);try{localStorage.setItem(K,c)}catch{}}
+const d=document.createElement('dialog');const pick=Object.assign(document.createElement('input'),{type:'color',value:'#b83b72',oninput:()=>apply(pick.value)});pick.style.height='48px';
 const btn=(t,f)=>Object.assign(document.createElement('button'),{textContent:t,onclick:f,type:'button'});
-const list=document.createElement('div');list.className='acts';
-T.forEach(([name,c])=>{const b=btn(name,()=>{pick.value=c;apply(c)});b.style.borderLeft='18px solid '+c;list.append(b)});
+const list=document.createElement('div');list.className='acts';T.forEach(([name,c])=>{const b=btn(name,()=>{pick.value=c;apply(c)});b.style.borderLeft='18px solid '+c;list.append(b)});
 const h=Object.assign(document.createElement('h3'),{textContent:'Elige tu color'}),l=document.createElement('label');l.append('O escoge cualquier tono',pick);
 d.append(h,list,l,btn('Listo',()=>d.close()));document.body.append(d);
 const open=btn('Colores',()=>d.showModal());open.style.cssText='float:right;font-size:14px;font-weight:400';document.querySelector('header').append(open);
