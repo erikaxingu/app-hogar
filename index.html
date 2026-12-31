@@ -46,7 +46,7 @@ header{position:sticky;top:0;z-index:20;background:#fbf7eed9;backdrop-filter:blu
 nav button{background:#fffc;border:1px solid #e3ead6;box-shadow:0 6px 18px #1235240d;color:var(--verde);font-weight:800}
 button,.btn{border-color:#dfe8d2;background:#fff;color:var(--verde);font-weight:700;box-shadow:0 4px 14px #1235240a}
 .pri,[aria-current=true]{background:linear-gradient(135deg,#1d5c3d,#123524)!important;border-color:#123524!important;color:#fff!important}
-.card{background:#fffffff2;border:1px solid #e6edd9;border-radius:22px;box-shadow:0 12px 32px #12352412;padding:17px}
+.card{content-visibility:auto;contain-intrinsic-size:auto 120px;background:#fffffff2;border:1px solid #e6edd9;border-radius:22px;box-shadow:0 12px 32px #12352412;padding:17px}
 .card h3,h3{font-family:Fraunces,serif;color:var(--verde);font-size:23px}
 input,select,textarea{border-color:#dfe8d2;background:#fffdf8;color:var(--tinta)}input:focus,select:focus{outline:3px solid #e8a7b866;border-color:var(--loto)}
 .kpis .card{background:linear-gradient(150deg,#fff,#f2f7e8);border-top:5px solid var(--pistacho)}.kpis .card:nth-child(2){border-top-color:var(--loto);background:linear-gradient(150deg,#fff,#fdf0f3)}.kpis b{font-family:Fraunces,serif;color:var(--verde);font-size:27px}
@@ -100,7 +100,7 @@ html[data-modo="noche"] .pills span:nth-child(2),html[data-modo="noche"] .chips 
 .precio .btn{background:linear-gradient(135deg,var(--primario2),var(--primario));border-color:var(--primario)}
 .precio.anual .badge{background:var(--primario)}
 .aviso{background:var(--superficie);border-color:var(--borde)}
-@media(max-width:560px){.brand small{display:none}.brand b{font-size:25px}.brand img{width:42px;height:42px}.tema-btn,.soporte{padding:8px 11px!important;font-size:13px}}
+.ver-mas{display:flex;width:100%;margin:12px 0}.lista-paginada{display:contents}@media(max-width:560px){.brand small{display:none}.brand b{font-size:25px}.brand img{width:42px;height:42px}.tema-btn,.soporte{padding:8px 11px!important;font-size:13px}}
 </style></head><body>
 <!-- AppIA: felicitación de festividad (día antes y día) -->
 <style>
@@ -203,7 +203,38 @@ function deduplicarExactos(k,arr){
 const normalize=o=>{if(!o||typeof o!=='object'||Array.isArray(o))return null;const n={...o};for(const k of Object.keys(S))if(!Array.isArray(n[k]))n[k]=[];if(!Array.isArray(n.listasSuper))n.listasSuper=[];n.ingresos=deduplicarExactos('ingresos',n.ingresos);n.gastos=deduplicarExactos('gastos',n.gastos);return n};
 const valid=o=>!!normalize(o);
 try{const r=localStorage.getItem(KEY);db=r?normalize(JSON.parse(r)):empty();if(!db)throw 0}catch{db=empty();locked=true}
-function saveLocal(){if(locked)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+let saveTimer=null;
+function guardarLocalAhora(){clearTimeout(saveTimer);saveTimer=null;if(locked)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+/* Debounce: no serializar todo db en cada toque; se vacía al ocultar/cerrar. */
+function saveLocal(){if(locked)return;clearTimeout(saveTimer);saveTimer=setTimeout(guardarLocalAhora,200)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){guardarLocalAhora();flushPush()}});
+addEventListener('pagehide',()=>{guardarLocalAhora();flushPush()});
+const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+/* Índices O(n) una vez por render: pagados del mes y abonos por deuda/meta,
+   en vez de escanear todos los gastos por cada tarjeta. */
+let idxPagados=new Set(),idxDeuda=new Map(),idxMeta=new Map();
+function refrescarIndices(){
+  idxPagados=new Set();idxDeuda=new Map();idxMeta=new Map();
+  for(const g of db.gastos||[]){
+    if(g.fijo&&g.fecha?.startsWith(mes))idxPagados.add(g.fijo);
+    if(g.deuda)idxDeuda.set(g.deuda,(idxDeuda.get(g.deuda)||0)+Number(g.monto||0));
+    if(g.meta)idxMeta.set(g.meta,(idxMeta.get(g.meta)||0)+Number(g.monto||0));
+  }
+}
+/* Lista paginada incremental: pinta 30 y "Ver más" agrega sin re-render total. */
+function listaPaginada(items,crear,tam=30){
+  const cont=el('div',{className:'lista-paginada'});let n=0;
+  const mas=btn('',()=>pintar(),'ver-mas');
+  function pintar(){
+    const frag=document.createDocumentFragment();
+    for(const x of items.slice(n,n+tam))frag.append(crear(x));
+    n=Math.min(items.length,n+tam);
+    cont.insertBefore(frag,mas.parentNode===cont?mas:null);
+    if(n>=items.length)mas.remove();
+    else{mas.textContent='Ver más ('+(items.length-n)+' restantes)';if(mas.parentNode!==cont)cont.append(mas)}
+  }
+  pintar();return cont;
+}
 function el(t,p={},...k){const e=Object.assign(document.createElement(t),p);e.append(...k);return e}
 const btn=(t,f,c='')=>el('button',{textContent:t,onclick:f,className:c});
 const ICO={casa:'<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M12 17.2s-2.4-1.6-2.4-3.1c0-.9.7-1.6 1.5-1.6.4 0 .7.2.9.5.2-.3.5-.5.9-.5.8 0 1.5.7 1.5 1.6 0 1.5-2.4 3.1-2.4 3.1Z"/>',carrito:'<path d="M3 4h2l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h7.9a1.6 1.6 0 0 0 1.6-1.2L20 8H6.2"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/>',canasta:'<path d="M4.5 10h15l-1.6 9.2a1.6 1.6 0 0 1-1.6 1.3H7.7a1.6 1.6 0 0 1-1.6-1.3L4.5 10Z"/><path d="m8.5 10 3.5-6 3.5 6"/><path d="M9 14v3.5M12 14v3.5M15 14v3.5"/>',frasco:'<path d="M9 3.5h6M10 3.5V7l-1.6 1.8V19a1.8 1.8 0 0 0 1.8 1.8h3.6A1.8 1.8 0 0 0 15.6 19V8.8L14 7V3.5"/><path d="M8.4 12.5h7.2"/><path d="M12 18s-1.8-1.2-1.8-2.3c0-.7.5-1.2 1.1-1.2.3 0 .5.1.7.4.2-.3.4-.4.7-.4.6 0 1.1.5 1.1 1.2 0 1.1-1.8 2.3-1.8 2.3Z"/>',moneda:'<circle cx="12" cy="12" r="8.2"/><path d="M12 6.8v10.4M15.2 9.1c-.7-1-4.9-1.1-4.9.9 0 2.5 5.7 1.3 5.7 3.5 0 2.1-4.5 1.9-5.4.6"/>',recibo:'<path d="M7 3.5h10V20l-1.7-1.3L13.6 20l-1.6-1.3L10.4 20l-1.7-1.3L7 20Z"/><path d="M10 8h4M10 11.5h4"/>',grafica:'<path d="M4 4v15.5h16"/><path d="M8 16v-4.5M12 16V8.5M16 16v-6.5"/><path d="m7.5 8.5 3-2.5 2.5 1.8L17 4.5"/>',tarjeta:'<rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M3 10h18M6.5 15h4"/>',cochinito:'<path d="M5.2 10.2C4 9.8 3.6 8.2 4.7 7.4"/><path d="m7.2 8.6-.9-2.7 3 1.2"/><ellipse cx="11.2" cy="13.2" rx="6.8" ry="5.3"/><ellipse cx="17.6" cy="13.6" rx="1.9" ry="2.4"/><path d="M17.2 12.6h.01M17.2 14.6h.01"/><circle cx="8.6" cy="12" r=".4"/><path d="M8 18.2V20M14 18.2V20M9.8 8.1h3.4"/><circle cx="11.5" cy="4.8" r="1.9"/><path d="M11.5 3.8v2"/>',calendario:'<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.2h.01M12 17.2h.01"/>',nube:'<path d="M7 18.5h9.5a4.2 4.2 0 0 0 .8-8.3A6 6 0 0 0 5.9 12 3.6 3.6 0 0 0 7 18.5Z"/>',recurrente:'<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20.2 3.2v4.2H16"/>',luna:'<path d="M20 14.8A8.6 8.6 0 1 1 9.2 4a7 7 0 0 0 10.8 10.8Z"/><path d="M18.5 4.5l.5 1.5 1.5.5-1.5.5-.5 1.5-.5-1.5-1.5-.5 1.5-.5Z"/>',sol:'<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/>',destello:'<path d="M11 3.5 12.7 8.8 18 10.5l-5.3 1.7L11 17.5 9.3 12.2 4 10.5l5.3-1.7Z"/><path d="M18.8 15.2l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z"/>',chat:'<path d="M4.5 5h15a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19.5 16H10l-5.5 4v-4H4.5A1.5 1.5 0 0 1 3 14.5v-8A1.5 1.5 0 0 1 4.5 5Z" transform="translate(-.5 0)"/><path d="M8 9.5h8M8 12.5h5"/>',alerta:'<path d="M12 4 21 20H3Z"/><path d="M12 10v4.2M12 17.2h.01"/>',pausa:'<circle cx="12" cy="12" r="8.5"/><path d="M9.8 8.5v7M14.2 8.5v7"/>',pin:'<path d="M12 20.8S6 15.6 6 10.8a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="10.8" r="2.2"/>',leche:'<path d="M7 4h10l-.9 15a1.6 1.6 0 0 1-1.6 1.5h-5A1.6 1.6 0 0 1 7.9 19Z"/><path d="M7.4 9.5c1.6-1.2 3.1 1.2 4.6 0s3.1 1.2 4.6 0"/>',carta:'<rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="m3.5 7.5 8.5 6 8.5-6"/><path d="M12 16.6s-2-1.3-2-2.6c0-.8.6-1.3 1.2-1.3.3 0 .6.2.8.4.2-.2.5-.4.8-.4.6 0 1.2.5 1.2 1.3 0 1.3-2 2.6-2 2.6Z"/>',corazon:'<path d="M12 20.2S4.7 15.6 2.9 11A5.1 5.1 0 0 1 12 6.6 5.1 5.1 0 0 1 21.1 11c-1.8 4.6-9.1 9.2-9.1 9.2Z"/><path d="M17.8 3.8l.4 1.2 1.2.4-1.2.4-.4 1.2-.4-1.2-1.2-.4 1.2-.4Z"/>',vela:'<path d="M12 3c1.4 1.9 1.4 3.4 0 4.9C10.6 6.4 10.6 4.9 12 3Z"/><path d="M12 7.9v2.1"/><path d="M9.2 10h5.6v9.5H9.2Z"/><path d="M5.5 20.5h13M9.2 14.5c1 .8 1.8-.8 2.8 0s1.8-.8 2.8 0"/>',arbol:'<path d="M12 3.2 15.8 9h-2.4l3.4 5H7.2l3.4-5H8.2Z"/><path d="M12 14v6.5M9 20.5h6"/><path d="M12 14.8s-1.7-1.1-1.7-2.2c0-.6.5-1.1 1-1.1.3 0 .5.1.7.3.2-.2.4-.3.7-.3.5 0 1 .5 1 1.1 0 1.1-1.7 2.2-1.7 2.2Z"/>',copas:'<path d="M5.5 3.5h4.6c0 3.8-1 5.7-2.3 5.7S5.5 7.3 5.5 3.5Z"/><path d="M7.8 9.2v8M5.3 20.3h5M7.8 17.2v3.1"/><path d="M13.9 3.5h4.6c0 3.8-1 5.7-2.3 5.7s-2.3-1.9-2.3-5.7Z"/><path d="M16.2 9.2v8M13.7 20.3h5M16.2 17.2v3.1"/><path d="M12 3l.4 1.2L13.6 4.6l-1.2.4L12 6.2l-.4-1.2L10.4 4.6l1.2-.4Z"/>',fuegos:'<path d="M12 11V4.5M12 11 6.8 6M12 11l5.2-5M12 11H5M12 11h7M12 11l-4.5 4.5M12 11l4.5 4.5"/><circle cx="12" cy="11" r="1.1"/><path d="M4.5 20.5c2.2-3.2 4.8-4.8 7.5-4.8s5.3 1.6 7.5 4.8"/><path d="M5 3.5h.01M19 3.5h.01M3.5 10h.01M20.5 10h.01"/>'};
@@ -213,7 +244,7 @@ mes=day().slice(0,7);
 const money=n=>Number(n||0).toLocaleString('es-MX',{style:'currency',currency:'MXN'});
 const sum=a=>a.reduce((s,x)=>s+Number(x.monto||0),0);
 const inMonth=k=>db[k].filter(x=>x.fecha?.startsWith(mes));
-const paid=f=>inMonth('gastos').some(g=>g.fijo===f.id);
+const paid=f=>idxPagados.has(f.id);
 const isUuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||''));
 
 async function resolveHousehold(){
@@ -243,101 +274,77 @@ async function reconcileTable(table,localIds){
   if(delErr)console.warn('Delete '+table+':',delErr.message);
 }
 
+let pushEnCurso=null,pushPendiente=false,pushTimer=null;
 async function pushAllCloud(){
-  if(!sessionUser||!householdId||!cloudReady||!activada||accesoVencido())return;
+  if(pushEnCurso){pushPendiente=true;return pushEnCurso}
+  pushEnCurso=(async()=>{
+    let ok=true;
+    do{pushPendiente=false;ok=await pushUnaVez()}while(pushPendiente);
+    return ok;
+  })();
+  try{return await pushEnCurso}finally{pushEnCurso=null}
+}
+/* Empuje en segundo plano con debounce: la interfaz responde al instante
+   y varios cambios seguidos se juntan en una sola sincronización. */
+function programarPush(){clearTimeout(pushTimer);pushTimer=setTimeout(()=>{pushTimer=null;pushAllCloud()},300)}
+function flushPush(){if(pushTimer){clearTimeout(pushTimer);pushTimer=null;pushAllCloud()}}
+async function pushUnaVez(){
+  if(!sessionUser||!householdId||!cloudReady||!activada||accesoVencido())return false;
   db.ingresos=deduplicarExactos('ingresos',db.ingresos||[]);
   db.gastos=deduplicarExactos('gastos',db.gastos||[]);
   const payload={...Object.fromEntries(Object.keys(S).map(k=>[k,db[k]||[]])),listasSuper:db.listasSuper||[]};
-  const {error:bakErr}=await sb.from('household_backups').upsert({
-    household_id:householdId,
-    members:db.miembros||[],
-    payload,
-    updated_by:sessionUser.id,
-    updated_at:new Date().toISOString()
-  },{onConflict:'household_id'});
-  if(bakErr)console.warn('Backup sync:',bakErr.message);
-
-  if(db.ingresos?.length){
-    await sb.from('incomes').upsert(db.ingresos.map(x=>({
-      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
-      concept:x.desc||'Ingreso',amount:Number(x.monto||0),received_on:x.fecha||day()
-    })),{onConflict:'id'});
-  }
-  if(db.fijos?.length){
-    await sb.from('fixed_bills').upsert(db.fijos.map(x=>({
-      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
-      concept:x.desc||'Fijo',category:x.cat||'Otros',amount:Number(x.monto||0),due_day:Number(x.dia||1)
-    })),{onConflict:'id'});
-  }
-  if(db.presupuestos?.length){
-    await sb.from('budgets').upsert(db.presupuestos.map(x=>({
-      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
-      category:x.cat||'Otros',monthly_limit:Number(x.monto||0)
-    })),{onConflict:'id'});
-  }
-  if(db.deudas?.length){
-    await sb.from('debts').upsert(db.deudas.map(x=>({
-      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
-      concept:x.desc||'Deuda',total:Number(x.total||0),prior_paid:Number(x.previo||0)
-    })),{onConflict:'id'});
-  }
-  if(db.metas?.length){
-    await sb.from('goals').upsert(db.metas.map(x=>({
-      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
-      concept:x.desc||'Meta',total:Number(x.total||0),prior_saved:Number(x.previo||0)
-    })),{onConflict:'id'});
-  }
-  if(db.pendientes?.length){
-    await sb.from('tasks').upsert(db.pendientes.map(x=>({
-      id:String(x.id),household_id:householdId,created_by:sessionUser.id,
-      concept:x.desc||'Cita',due_date:x.fecha||day(),due_time:x.hora||null,
-      who:x.quien||'Todos',status:x.estado||'Por hacer'
-    })),{onConflict:'id'});
-  }
-  /* Reconciliación de borrados: lo que ya no está en db se borra en Supabase.
-     En gastos solo se conservan los id que existen en la tabla expenses (uuid);
-     un gasto local sin uuid aún no está en la nube y no debe borrar nada. */
-  await reconcileTable('expenses',(db.gastos||[]).filter(x=>isUuid(x.id)).map(x=>x.id));
-  await reconcileTable('incomes',(db.ingresos||[]).map(x=>x.id));
-  await reconcileTable('fixed_bills',(db.fijos||[]).map(x=>x.id));
-  await reconcileTable('budgets',(db.presupuestos||[]).map(x=>x.id));
-  await reconcileTable('debts',(db.deudas||[]).map(x=>x.id));
-  await reconcileTable('goals',(db.metas||[]).map(x=>x.id));
-  await reconcileTable('tasks',(db.pendientes||[]).map(x=>x.id));
-  return !bakErr;
+  const up=(tabla,filas)=>filas?.length?sb.from(tabla).upsert(filas,{onConflict:'id'}):Promise.resolve({error:null});
+  /* Todo en paralelo: antes eran ~14 viajes secuenciales a Supabase
+     después de cada guardado/borrado/tachado. */
+  const [bak]=await Promise.all([
+    sb.from('household_backups').upsert({
+      household_id:householdId,members:db.miembros||[],payload,
+      updated_by:sessionUser.id,updated_at:new Date().toISOString()
+    },{onConflict:'household_id'}),
+    up('incomes',(db.ingresos||[]).map(x=>({id:String(x.id),household_id:householdId,created_by:sessionUser.id,concept:x.desc||'Ingreso',amount:Number(x.monto||0),received_on:x.fecha||day()}))),
+    up('fixed_bills',(db.fijos||[]).map(x=>({id:String(x.id),household_id:householdId,created_by:sessionUser.id,concept:x.desc||'Fijo',category:x.cat||'Otros',amount:Number(x.monto||0),due_day:Number(x.dia||1)}))),
+    up('budgets',(db.presupuestos||[]).map(x=>({id:String(x.id),household_id:householdId,created_by:sessionUser.id,category:x.cat||'Otros',monthly_limit:Number(x.monto||0)}))),
+    up('debts',(db.deudas||[]).map(x=>({id:String(x.id),household_id:householdId,created_by:sessionUser.id,concept:x.desc||'Deuda',total:Number(x.total||0),prior_paid:Number(x.previo||0)}))),
+    up('goals',(db.metas||[]).map(x=>({id:String(x.id),household_id:householdId,created_by:sessionUser.id,concept:x.desc||'Meta',total:Number(x.total||0),prior_saved:Number(x.previo||0)}))),
+    up('tasks',(db.pendientes||[]).map(x=>({id:String(x.id),household_id:householdId,created_by:sessionUser.id,concept:x.desc||'Cita',due_date:x.fecha||day(),due_time:x.hora||null,who:x.quien||'Todos',status:x.estado||'Por hacer'})))
+  ]);
+  if(bak.error)console.warn('Backup sync:',bak.error.message);
+  await Promise.all([
+    reconcileTable('expenses',(db.gastos||[]).filter(x=>isUuid(x.id)).map(x=>x.id)),
+    reconcileTable('incomes',(db.ingresos||[]).map(x=>x.id)),
+    reconcileTable('fixed_bills',(db.fijos||[]).map(x=>x.id)),
+    reconcileTable('budgets',(db.presupuestos||[]).map(x=>x.id)),
+    reconcileTable('debts',(db.deudas||[]).map(x=>x.id)),
+    reconcileTable('goals',(db.metas||[]).map(x=>x.id)),
+    reconcileTable('tasks',(db.pendientes||[]).map(x=>x.id))
+  ]);
+  return !bak.error;
 }
-
 async function syncFromCloud(){
   if(!activada||accesoVencido()){cloudReady=false;return;}
   if(!householdId){cloudReady=false;return;}
   cloudReady=false;
   /* Las colecciones se reemplazan aunque vengan vacías: si en la nube ya no
      hay registros, tampoco deben quedar datos viejos en este navegador. */
-  const expenses=await pullTable('expenses',r=>({
-    id:r.id,desc:r.concept,cat:r.category||'Otros',monto:Number(r.amount||0),
-    fecha:r.spent_on,forma:'Transferencia',quien:'Todos'
-  }),'spent_on');
+  /* Las 8 lecturas en paralelo (antes secuenciales al abrir la app). */
+  const [expenses,incomes,bills,budgets,debts,goals,tasks,bakRes]=await Promise.all([
+    pullTable('expenses',r=>({id:r.id,desc:r.concept,cat:r.category||'Otros',monto:Number(r.amount||0),fecha:r.spent_on,forma:'Transferencia',quien:'Todos'}),'spent_on'),
+    pullTable('incomes',r=>({id:r.id,desc:r.concept,monto:Number(r.amount||0),fecha:r.received_on}),'received_on'),
+    pullTable('fixed_bills',r=>({id:r.id,desc:r.concept,cat:r.category||'Otros',monto:Number(r.amount||0),dia:Number(r.due_day||1)})),
+    pullTable('budgets',r=>({id:r.id,cat:r.category,monto:Number(r.monthly_limit||0)})),
+    pullTable('debts',r=>({id:r.id,desc:r.concept,total:Number(r.total||0),previo:Number(r.prior_paid||0)})),
+    pullTable('goals',r=>({id:r.id,desc:r.concept,total:Number(r.total||0),previo:Number(r.prior_saved||0)})),
+    pullTable('tasks',r=>({id:r.id,desc:r.concept,fecha:r.due_date,hora:r.due_time||'',quien:r.who||'Todos',estado:r.status||'Por hacer'})),
+    sb.from('household_backups').select('members,payload').eq('household_id',householdId).maybeSingle()
+  ]);
   if(expenses!==null)db.gastos=expenses;
-
-  const incomes=await pullTable('incomes',r=>({id:r.id,desc:r.concept,monto:Number(r.amount||0),fecha:r.received_on}),'received_on');
   if(incomes!==null)db.ingresos=incomes;
-
-  const bills=await pullTable('fixed_bills',r=>({id:r.id,desc:r.concept,cat:r.category||'Otros',monto:Number(r.amount||0),dia:Number(r.due_day||1)}));
   if(bills!==null)db.fijos=bills;
-
-  const budgets=await pullTable('budgets',r=>({id:r.id,cat:r.category,monto:Number(r.monthly_limit||0)}));
   if(budgets!==null)db.presupuestos=budgets;
-
-  const debts=await pullTable('debts',r=>({id:r.id,desc:r.concept,total:Number(r.total||0),previo:Number(r.prior_paid||0)}));
   if(debts!==null)db.deudas=debts;
-
-  const goals=await pullTable('goals',r=>({id:r.id,desc:r.concept,total:Number(r.total||0),previo:Number(r.prior_saved||0)}));
   if(goals!==null)db.metas=goals;
-
-  const tasks=await pullTable('tasks',r=>({id:r.id,desc:r.concept,fecha:r.due_date,hora:r.due_time||'',quien:r.who||'Todos',estado:r.status||'Por hacer'}));
   if(tasks!==null)db.pendientes=tasks;
-
-  const {data:bak}=await sb.from('household_backups').select('members,payload').eq('household_id',householdId).maybeSingle();
+  const bak=bakRes?.data;
   if(bak){
     if(Array.isArray(bak.members)&&bak.members.length)db.miembros=bak.members;
     if(bak.payload&&typeof bak.payload==='object'){
@@ -653,7 +660,7 @@ function form(k,r){
     if(botonGuardar){botonGuardar.disabled=true;botonGuardar.textContent='Guardando…';}
     const n={...r,id:registroId};
     for(const f in inputs)n[f]=inputs[f].value;
-    if(k==='presupuestos'&&db[k].some(x=>x.cat===n.cat&&x.id!==n.id))return alert('Esa categoría ya tiene presupuesto. Edítalo.');
+    if(k==='presupuestos'&&db[k].some(x=>x.cat===n.cat&&x.id!==n.id)){guardando=false;if(botonGuardar){botonGuardar.disabled=false;botonGuardar.textContent='Guardar'}return alert('Esa categoría ya tiene presupuesto. Edítalo.');}
     try{
       if(k==='gastos'&&!r.id)await addExpenseCloud(n);
       else if(k==='gastos'&&r.id)await updateExpenseCloud(n);
@@ -661,9 +668,9 @@ function form(k,r){
       i<0?db[k].push(n):db[k][i]=n;
       if(k==='ingresos'||k==='gastos')db[k]=deduplicarExactos(k,db[k]);
       saveLocal();
-      await pushAllCloud();
       $('#d').close();
       render();
+      programarPush();
     }catch(err){
       guardando=false;
       if(botonGuardar){botonGuardar.disabled=false;botonGuardar.textContent='Guardar';}
@@ -683,12 +690,12 @@ function card(k,r){
       }catch(err){alert(err.message||'No se pudo borrar en la nube.');return;}
       db[k]=db[k].filter(x=>x!==r);
       saveLocal();
-      await pushAllCloud();
       render();
+      programarPush();
     }
   })];
   if(k==='fijos'){if(paid(r))lines.push(el('b',{textContent:'✓ Pagado este mes'}));else acts.unshift(btn('Marcar pagado',()=>form('gastos',{desc:r.desc,cat:r.cat,monto:r.monto,fijo:r.id,fecha:mes===day().slice(0,7)?day():mes+'-01'}),'pri'))}
-  if(k==='deudas'||k==='metas'){const key=k==='deudas'?'deuda':'meta',done=Number(r.previo||0)+sum(db.gastos.filter(g=>g[key]===r.id));lines.push(el('div',{textContent:(k==='deudas'?'Pagado: ':'Ahorrado: ')+money(done)+'. Falta: '+money(Math.max(0,r.total-done))}),el('progress',{max:r.total||1,value:done}));acts.unshift(btn(k==='deudas'?'Registrar abono':'Apartar ahorro',()=>form('gastos',{desc:r.desc,cat:k==='deudas'?'Deudas':'Ahorro',[key]:r.id}),'pri'))}
+  if(k==='deudas'||k==='metas'){const key=k==='deudas'?'deuda':'meta',done=Number(r.previo||0)+((k==='deudas'?idxDeuda:idxMeta).get(r.id)||0);lines.push(el('div',{textContent:(k==='deudas'?'Pagado: ':'Ahorrado: ')+money(done)+'. Falta: '+money(Math.max(0,r.total-done))}),el('progress',{max:r.total||1,value:done}));acts.unshift(btn(k==='deudas'?'Registrar abono':'Apartar ahorro',()=>form('gastos',{desc:r.desc,cat:k==='deudas'?'Deudas':'Ahorro',[key]:r.id}),'pri'))}
   if(k==='pendientes')acts.unshift(btn('Calendario del teléfono',()=>ics([r]),'pri'),el('a',{className:'btn',textContent:'Google Calendar',target:'_blank',rel:'noopener',href:gcal(r)}));
   return el('div',{className:'card'},el('b',{textContent:r.desc||r.cat}),...lines,el('div',{className:'acts'},...acts));
 }
@@ -701,13 +708,18 @@ function ics(list){if(!list.length)return alert('No hay citas próximas.');const
 let cm=day().slice(0,7),sel=day();
 function family(){const names=db.miembros||[],inputs=[0,1,2,3,4].map(i=>el('input',{value:names[i]||'',maxLength:30,placeholder:'Integrante '+(i+1)}));$('#d').replaceChildren(el('h3',{textContent:'Mi familia (hasta 5)'}),...inputs.map(i=>el('label',{},i)),el('div',{className:'acts'},btn('Guardar',async()=>{db.miembros=inputs.map(i=>i.value.trim()).filter(Boolean);saveLocal();await pushAllCloud();$('#d').close()},'pri'),btn('Cancelar',()=>$('#d').close())));$('#d').showModal()}
 function agenda(){const [y,m]=cm.split('-').map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate();const move=k=>{const x=new Date(y,m-1+k,1);cm=x.toLocaleDateString('sv').slice(0,7);sel=cm+'-01';render()};const grid=el('div',{className:'cal'},...['L','M','M','J','V','S','D'].map(t=>el('b',{textContent:t})),...Array.from({length:first},()=>el('span')));for(let i=1;i<=n;i++){const d=cm+'-'+String(i).padStart(2,'0'),c=db.pendientes.filter(x=>x.fecha===d).length;const b=btn(i+(c?' •':''),()=>{sel=d;render()},d===sel?'pri':'');b.setAttribute('aria-label',d+', '+c+' citas');if(d===day())b.style.fontWeight='900';grid.append(b)}const list=db.pendientes.filter(x=>x.fecha===sel).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));return [el('div',{className:'acts'},btn('‹',()=>move(-1)),el('b',{textContent:new Date(y,m-1,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'})}),btn('›',()=>move(1)),btn('Mi familia',family)),grid,el('h3',{textContent:new Date(sel+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}),btn('Agregar cita este día',()=>form('pendientes',{fecha:sel}),'pri'),...list.map(r=>card('pendientes',r)),el('p',{},btn('Pasar todas las próximas al teléfono',()=>ics(db.pendientes.filter(x=>x.fecha>=day()&&x.estado!=='Hecho'))))]}
-function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.fijos.filter(f=>!paid(f)).sort((a,b)=>a.dia-b.dia);const k=[['Ingresos',ing],['Gastado',sum(g)],['Disponible',ing-sum(g)],['Falta por pagar',sum(falta)],['Libre tras pagos fijos',ing-sum(g)-sum(falta)]];const cats=CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c)),lim=Number(db.presupuestos.find(p=>p.cat===c)?.monto||0);if(!v&&!lim)return '';return el('div',{className:'card'},el('b',{textContent:c}),el('div',{textContent:money(v)+(lim?' de '+money(lim)+(v>lim?'. Te pasaste por '+money(v-lim):''):'')}),el('progress',{max:lim||sum(g)||1,value:v}))});const m=el('input',{type:'month',value:mes,onchange:()=>{mes=m.value||day().slice(0,7);render()}});const avisoVenc=avisoVencimientoCard();
+function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.fijos.filter(f=>!paid(f)).sort((a,b)=>a.dia-b.dia),totalG=sum(g);const k=[['Ingresos',ing],['Gastado',totalG],['Disponible',ing-totalG],['Falta por pagar',sum(falta)],['Libre tras pagos fijos',ing-totalG-sum(falta)]];
+  /* Una sola pasada: totales por categoría y gastos por día (antes se
+     filtraba todo el mes por categoría x3 y por cada día del historial). */
+  const porCat=new Map(),porDia=new Map();
+  for(const x of g){porCat.set(x.cat||'Otros',(porCat.get(x.cat||'Otros')||0)+Number(x.monto||0));if(x.fecha){if(!porDia.has(x.fecha))porDia.set(x.fecha,[]);porDia.get(x.fecha).push(x)}}
+  const cats=CAT.map(c=>{const v=porCat.get(c)||0,lim=Number(db.presupuestos.find(p=>p.cat===c)?.monto||0);if(!v&&!lim)return '';return el('div',{className:'card'},el('b',{textContent:c}),el('div',{textContent:money(v)+(lim?' de '+money(lim)+(v>lim?'. Te pasaste por '+money(v-lim):''):'')}),el('progress',{max:lim||totalG||1,value:v}))});const m=el('input',{type:'month',value:mes,onchange:()=>{mes=m.value||day().slice(0,7);render()}});const avisoVenc=avisoVencimientoCard();
   const hoyG=db.gastos.filter(x=>x.fecha===day()).sort((a,b)=>String(b.id).localeCompare(String(a.id)));
-  const dias=[...new Set(g.map(x=>x.fecha).filter(Boolean))].sort().reverse().slice(0,10);
-  const maxCat=Math.max(1,...CAT.map(c=>sum(g.filter(x=>x.cat===c))));
-  const bitacora=el('div',{className:'card dia hoy'},el('h3',{},ico('calendario'),' Bitácora de hoy'),el('p',{textContent:hoyG.length?hoyG.length+' gasto(s) hoy · '+money(sum(hoyG)):'Todavía no anotas gastos hoy. Empieza tu bitácora.'}),...hoyG.map(x=>el('div',{className:'mov'},el('span',{},x.desc||'Gasto',el('small',{textContent:(x.cat||'Otros')+(x.quien&&x.quien!=='Todos'?' · '+x.quien:'')})),el('b',{textContent:money(x.monto)}))),el('div',{className:'acts'},btn('+ Anotar gasto de hoy',()=>form('gastos',{fecha:day()}),'pri')));
-  const historial=[el('h3',{textContent:'Historial por día'}),...(dias.length?dias.map(f=>{const xs=g.filter(x=>x.fecha===f);return el('div',{className:'card dia'+(f===day()?' hoy':'')},el('b',{textContent:new Date(f+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+' · '+money(sum(xs))}),...xs.map(x=>el('div',{className:'mov'},el('span',{},x.desc||'Gasto',el('small',{textContent:x.cat||'Otros'})),el('b',{textContent:money(x.monto)}))))}):[el('div',{className:'card'},'Tu historial aparecerá aquí en cuanto anotes tu primer gasto.')])];
-  const grafica=el('div',{className:'card'},el('h3',{textContent:'Categorías del mes'}),...CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c));if(!v)return '';return el('div',{className:'barra'},el('label',{},el('span',{textContent:c}),el('span',{textContent:money(v)})),el('div',{className:'track'},el('div',{className:'fill '+(CAT.indexOf(c)%2?'loto':''),style:'width:'+Math.max(4,Math.round(v/maxCat*100))+'%'})))}).filter(Boolean));
+  const dias=[...porDia.keys()].sort().reverse().slice(0,10);
+  const maxCat=Math.max(1,...porCat.values());
+  const bitacora=el('div',{className:'card dia hoy'},el('h3',{},ico('calendario'),' Bitácora de hoy'),el('p',{textContent:hoyG.length?hoyG.length+' gasto(s) hoy · '+money(sum(hoyG)):'Todavía no anotas gastos hoy. Empieza tu bitácora.'}),...hoyG.slice(0,15).map(x=>el('div',{className:'mov'},el('span',{},x.desc||'Gasto',el('small',{textContent:(x.cat||'Otros')+(x.quien&&x.quien!=='Todos'?' · '+x.quien:'')})),el('b',{textContent:money(x.monto)}))),...(hoyG.length>15?[el('p',{textContent:'+ '+(hoyG.length-15)+' gasto(s) más hoy en la pestaña Gastos.'})]:[]),el('div',{className:'acts'},btn('+ Anotar gasto de hoy',()=>form('gastos',{fecha:day()}),'pri')));
+  const historial=[el('h3',{textContent:'Historial por día'}),...(dias.length?dias.map(f=>{const xs=porDia.get(f)||[];return el('div',{className:'card dia'+(f===day()?' hoy':'')},el('b',{textContent:new Date(f+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+' · '+money(sum(xs))}),...xs.slice(0,8).map(x=>el('div',{className:'mov'},el('span',{},x.desc||'Gasto',el('small',{textContent:x.cat||'Otros'})),el('b',{textContent:money(x.monto)}))),...(xs.length>8?[el('p',{textContent:'+ '+(xs.length-8)+' movimiento(s) más ese día.'})]:[]))}):[el('div',{className:'card'},'Tu historial aparecerá aquí en cuanto anotes tu primer gasto.')])];
+  const grafica=el('div',{className:'card'},el('h3',{textContent:'Categorías del mes'}),...CAT.map(c=>{const v=porCat.get(c)||0;if(!v)return '';return el('div',{className:'barra'},el('label',{},el('span',{textContent:c}),el('span',{textContent:money(v)})),el('div',{className:'track'},el('div',{className:'fill '+(CAT.indexOf(c)%2?'loto':''),style:'width:'+Math.max(4,Math.round(v/maxCat*100))+'%'})))}).filter(Boolean));
   const listaPend=(db.lista||[]).filter(x=>x.comprado!=='Comprado');
   const listaCard=el('div',{className:'card dia'},el('h3',{},ico('canasta'),' Lista del súper'),el('p',{textContent:listaPend.length?listaPend.length+' producto(s) por comprar · estimado '+money(listaPend.reduce((t,x)=>t+superSubtotal(x),0)):'Tu lista está vacía. Agrega lo que falta en casa.'}),el('div',{className:'acts'},btn('Abrir lista del súper',()=>{view='lista';render()},'pri')));
   const alacenaAlertas=(db.alacena||[]).filter(x=>alacenaEstado(x).alerta);
@@ -733,7 +745,7 @@ const superTexto=()=>{
   if(real)lineas.push('Comprado (real): '+money(real));
   return lineas.join('\n');
 };
-async function superGuardar(){saveLocal();await pushAllCloud();render()}
+async function superGuardar(){saveLocal();render();programarPush()}
 const superFecha=f=>f?new Date(f+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Sin fecha';
 const superClave=x=>String(x.desc||'').trim().toLocaleLowerCase('es-MX').normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'|'+(x.unidad||'pieza');
 function superSnapshot(fecha,nombre,items){
@@ -764,7 +776,7 @@ function superHistorial(){
   const reporte=superReporte();
   const out=[el('h3',{},ico('calendario'),' Listas guardadas con fecha')];
   if(!listas.length)out.push(el('div',{className:'card'},'Todavía no guardas listas. Guarda la lista de hoy o pasa comprados a gasto y quedará en el historial.'));
-  for(const l of listas){
+  for(const l of listas.slice(0,10)){
     const comprados=(l.items||[]).filter(x=>x.comprado==='Comprado').length;
     out.push(el('div',{className:'card dia'},
       el('b',{textContent:superFecha(l.fecha)+(l.nombre?' · '+l.nombre:'')}),
@@ -781,7 +793,7 @@ function superHistorial(){
   }
   out.push(el('h3',{},ico('recurrente'),' Reporte de productos recurrentes'));
   if(!reporte.length)out.push(el('div',{className:'card'},'Cuando guardes listas con productos comprados, aquí verás qué compras seguido, cuánto llevas gastado y cuándo fue la última vez.'));
-  else out.push(el('div',{className:'card'},...reporte.map(r=>el('div',{className:'mov'},
+  else out.push(el('div',{className:'card'},...reporte.slice(0,30).map(r=>el('div',{className:'mov'},
     el('span',{},r.desc,el('small',{textContent:r.categoria+' · '+r.veces+(r.veces===1?' vez':' veces')+' · '+r.cantidad+' '+r.unidad+' en total · última compra: '+superFecha(r.ultima)})),
     el('b',{textContent:money(r.gasto),title:'Promedio por compra: '+money(r.gasto/r.veces)}),
     el('small',{textContent:'prom. '+money(r.gasto/r.veces)+'/compra'})
@@ -810,7 +822,7 @@ const alacenaReponer=x=>{
   if(e.bajo||e.agotado)return Math.max(1,e.min||1);
   return 0;
 };
-async function alacenaGuardar(){saveLocal();await pushAllCloud();render()}
+async function alacenaGuardar(){saveLocal();render();programarPush()}
 async function alacenaMover(x,signo){
   const v=prompt((signo>0?'¿Cuánto agregas de ':'¿Cuánto consumes de ')+x.desc+'? ('+(x.unidad||'pieza')+')','1');
   if(v===null)return;
@@ -830,7 +842,7 @@ async function alacenaFaltantesALista(solo){
     if(ya)ya.cantidad=Math.round((superQty(ya)+cant)*1000)/1000;
     else db.lista.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),desc:x.desc,cantidad:cant,unidad:x.unidad||'pieza',categoria:x.categoria||'Despensa',precioEstimado:'',precioReal:'',comprado:'Pendiente'});
   }
-  saveLocal();await pushAllCloud();
+  saveLocal();programarPush();
   alert(faltantes.length+' faltante(s) en tu lista del súper.');
   view='lista';render();
 }
@@ -857,7 +869,7 @@ function alacenaView(){
       ...(bajos.length?[el('div',{style:'color:#93370d',textContent:'● Bajo mínimo o agotados: '+bajos.map(([x,e])=>x.desc+' ('+e.qty+' '+(x.unidad||'pieza')+(e.min?' de mínimo '+e.min:'')+')').join(', ')})]:[])
     ));
   }
-  const buscar=el('input',{type:'search',placeholder:'Buscar producto…',value:alacenaBusca,oninput:()=>{alacenaBusca=buscar.value;render();const n=document.querySelector('.alacena-filtros input');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}});
+  const buscar=el('input',{type:'search',placeholder:'Buscar producto…',value:alacenaBusca,oninput:debounce(()=>{alacenaBusca=buscar.value;renderAhora();const n=document.querySelector('.alacena-filtros input');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},180)});
   const selTipo=el('select',{onchange:()=>{alacenaTipo=selTipo.value;render()}},...['Todos','Perecedero','No perecedero'].map(t=>new Option(t==='Todos'?'Todos los tipos':t+'s',t)));
   selTipo.value=alacenaTipo;
   const selFiltro=el('select',{onchange:()=>{alacenaFiltro=selFiltro.value;render()}},...['Todos','Con alerta','Vencen pronto','Bajo mínimo'].map(t=>new Option(t,t)));
@@ -969,17 +981,31 @@ function listaView(){
   return [...head,...grupos,...superHistorial()];
 }
 
+let navFirma='',renderPendiente=false;
 function render(){
-  if(!authChecked){$('#nav').replaceChildren();$('#m').replaceChildren(el('div',{className:'card'},el('h3',{textContent:'Cargando…'})));return;}
-  if(!sessionUser){$('#nav').replaceChildren();$('#m').replaceChildren(...authView());return;}
-  if(activada===null){$('#nav').replaceChildren();$('#m').replaceChildren(el('div',{className:'card'},el('h3',{textContent:'Verificando tu activación…'})));return;}
-  if(!activada){$('#nav').replaceChildren();$('#m').replaceChildren(...activacionView());return;}
-  if(accesoVencido()){$('#nav').replaceChildren();$('#m').replaceChildren(...pausaView());return;}
-  if(householdMissing||!householdId){$('#nav').replaceChildren();$('#m').replaceChildren(...noHouseholdView());return;}
-  const NAV_ICO={inicio:'casa',gastos:'carrito',lista:'canasta',alacena:'frasco',ingresos:'moneda',fijos:'recibo',presupuestos:'grafica',deudas:'tarjeta',metas:'cochinito',pendientes:'calendario'};$('#nav').replaceChildren(...['inicio',...Object.keys(S)].map(k=>{const b=el('button',{onclick:()=>{view=k;render()}},el('span',{className:'nav-ico'},ico(NAV_ICO[k]||'casa')),S[k]?.[0]||'Inicio');b.setAttribute('aria-current',k===view);return b}));
-  $('#m').replaceChildren(...(view==='inicio'?home():view==='lista'?listaView():view==='alacena'?alacenaView():view==='pendientes'?agenda():view==='gastos'?[el('h3',{},ico('calendario'),' Bitácora e historial de gastos'),btn('+ Anotar gasto',()=>form('gastos',{fecha:day()}),'pri'),...[...db.gastos].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(r=>card('gastos',r))]:[btn('Agregar',()=>form(view,{}),'pri'),...[...db[view]].reverse().map(r=>card(view,r))]));
+  if(renderPendiente)return;renderPendiente=true;
+  requestAnimationFrame(()=>{renderPendiente=false;renderAhora()});
 }
-
+function pintarNav(){
+  const firma=[authChecked,!!sessionUser,activada,accesoVencido(),householdMissing,householdId?'h':'',view].join('|');
+  if(firma===navFirma)return;navFirma=firma;
+  const listo=authChecked&&sessionUser&&activada&&!accesoVencido()&&!householdMissing&&householdId;
+  if(!listo){$('#nav').replaceChildren();return}
+  const NAV_ICO={inicio:'casa',gastos:'carrito',lista:'canasta',alacena:'frasco',ingresos:'moneda',fijos:'recibo',presupuestos:'grafica',deudas:'tarjeta',metas:'cochinito',pendientes:'calendario'};
+  /* La navegación solo se reconstruye si cambia el estado/vista activa. */
+  $('#nav').replaceChildren(...['inicio',...Object.keys(S)].map(k=>{const b=el('button',{onclick:()=>{view=k;render()}},el('span',{className:'nav-ico'},ico(NAV_ICO[k]||'casa')),S[k]?.[0]||'Inicio');b.setAttribute('aria-current',k===view);return b}));
+}
+function renderAhora(){
+  pintarNav();
+  if(!authChecked){$('#m').replaceChildren(el('div',{className:'card'},el('h3',{textContent:'Cargando…'})));return;}
+  if(!sessionUser){$('#m').replaceChildren(...authView());return;}
+  if(activada===null){$('#m').replaceChildren(el('div',{className:'card'},el('h3',{textContent:'Verificando tu activación…'})));return;}
+  if(!activada){$('#m').replaceChildren(...activacionView());return;}
+  if(accesoVencido()){$('#m').replaceChildren(...pausaView());return;}
+  if(householdMissing||!householdId){$('#m').replaceChildren(...noHouseholdView());return;}
+  refrescarIndices();
+  $('#m').replaceChildren(...(view==='inicio'?home():view==='lista'?listaView():view==='alacena'?alacenaView():view==='pendientes'?agenda():view==='gastos'?[el('h3',{},ico('calendario'),' Bitácora e historial de gastos'),btn('+ Anotar gasto',()=>form('gastos',{fecha:day()}),'pri'),listaPaginada([...db.gastos].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))),r=>card('gastos',r))]:[btn('Agregar',()=>form(view,{}),'pri'),listaPaginada([...db[view]].reverse(),r=>card(view,r))]));
+}
 /* Tema y modo guardados en este teléfono */
 const TEMAS=[['pistacho','Pistacho'],['loto','Loto'],['bosque','Bosque']];
 function aplicarTema(){
