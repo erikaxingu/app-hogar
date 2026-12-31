@@ -176,7 +176,31 @@ const S={
 let db,view='inicio',mes,locked=false,sessionUser=null,householdId=null,householdMissing=false,authMode='login',cloudReady=false;
 let activada=null,activacionPara=null,activacionError='',venceEn=null,authChecked=false,datosPara=null;
 const empty=()=>({...Object.fromEntries(Object.keys(S).map(k=>[k,[]])),listasSuper:[]});
-const normalize=o=>{if(!o||typeof o!=='object'||Array.isArray(o))return null;const n={...o};for(const k of Object.keys(S))if(!Array.isArray(n[k]))n[k]=[];if(!Array.isArray(n.listasSuper))n.listasSuper=[];return n};
+const nuevoId=()=>globalThis.crypto?.randomUUID?crypto.randomUUID():'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+const textoClave=v=>String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('es-MX');
+const montoClave=v=>(Math.round(Number(v||0)*100)/100).toFixed(2);
+function claveExacta(k,x){
+  if(k==='ingresos')return [textoClave(x.desc),montoClave(x.monto),x.fecha||''].join('|');
+  if(k==='gastos')return [textoClave(x.desc),textoClave(x.cat||'Otros'),montoClave(x.monto),x.fecha||'',textoClave(x.forma),textoClave(x.quien),x.fijo||'',x.deuda||'',x.meta||''].join('|');
+  return '';
+}
+/* Idempotencia: un mismo registro (mismo id) o un duplicado exacto de
+   ingreso/gasto se conserva una sola vez. Esto limpia, por ejemplo,
+   Iván $500 repetido por reintentos de guardado/sincronización. */
+function deduplicarExactos(k,arr){
+  if(!Array.isArray(arr))return [];
+  const ids=new Set(),claves=new Set(),out=[];
+  for(const x of arr){
+    if(!x||typeof x!=='object')continue;
+    const id=x.id==null?'':String(x.id),clave=claveExacta(k,x);
+    if((id&&ids.has(id))||(clave&&claves.has(clave)))continue;
+    if(id)ids.add(id);
+    if(clave)claves.add(clave);
+    out.push(x);
+  }
+  return out;
+}
+const normalize=o=>{if(!o||typeof o!=='object'||Array.isArray(o))return null;const n={...o};for(const k of Object.keys(S))if(!Array.isArray(n[k]))n[k]=[];if(!Array.isArray(n.listasSuper))n.listasSuper=[];n.ingresos=deduplicarExactos('ingresos',n.ingresos);n.gastos=deduplicarExactos('gastos',n.gastos);return n};
 const valid=o=>!!normalize(o);
 try{const r=localStorage.getItem(KEY);db=r?normalize(JSON.parse(r)):empty();if(!db)throw 0}catch{db=empty();locked=true}
 function saveLocal(){if(locked)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
@@ -221,6 +245,8 @@ async function reconcileTable(table,localIds){
 
 async function pushAllCloud(){
   if(!sessionUser||!householdId||!cloudReady||!activada||accesoVencido())return;
+  db.ingresos=deduplicarExactos('ingresos',db.ingresos||[]);
+  db.gastos=deduplicarExactos('gastos',db.gastos||[]);
   const payload={...Object.fromEntries(Object.keys(S).map(k=>[k,db[k]||[]])),listasSuper:db.listasSuper||[]};
   const {error:bakErr}=await sb.from('household_backups').upsert({
     household_id:householdId,
@@ -235,38 +261,38 @@ async function pushAllCloud(){
     await sb.from('incomes').upsert(db.ingresos.map(x=>({
       id:String(x.id),household_id:householdId,created_by:sessionUser.id,
       concept:x.desc||'Ingreso',amount:Number(x.monto||0),received_on:x.fecha||day()
-    })));
+    })),{onConflict:'id'});
   }
   if(db.fijos?.length){
     await sb.from('fixed_bills').upsert(db.fijos.map(x=>({
       id:String(x.id),household_id:householdId,created_by:sessionUser.id,
       concept:x.desc||'Fijo',category:x.cat||'Otros',amount:Number(x.monto||0),due_day:Number(x.dia||1)
-    })));
+    })),{onConflict:'id'});
   }
   if(db.presupuestos?.length){
     await sb.from('budgets').upsert(db.presupuestos.map(x=>({
       id:String(x.id),household_id:householdId,created_by:sessionUser.id,
       category:x.cat||'Otros',monthly_limit:Number(x.monto||0)
-    })));
+    })),{onConflict:'id'});
   }
   if(db.deudas?.length){
     await sb.from('debts').upsert(db.deudas.map(x=>({
       id:String(x.id),household_id:householdId,created_by:sessionUser.id,
       concept:x.desc||'Deuda',total:Number(x.total||0),prior_paid:Number(x.previo||0)
-    })));
+    })),{onConflict:'id'});
   }
   if(db.metas?.length){
     await sb.from('goals').upsert(db.metas.map(x=>({
       id:String(x.id),household_id:householdId,created_by:sessionUser.id,
       concept:x.desc||'Meta',total:Number(x.total||0),prior_saved:Number(x.previo||0)
-    })));
+    })),{onConflict:'id'});
   }
   if(db.pendientes?.length){
     await sb.from('tasks').upsert(db.pendientes.map(x=>({
       id:String(x.id),household_id:householdId,created_by:sessionUser.id,
       concept:x.desc||'Cita',due_date:x.fecha||day(),due_time:x.hora||null,
       who:x.quien||'Todos',status:x.estado||'Por hacer'
-    })));
+    })),{onConflict:'id'});
   }
   /* Reconciliación de borrados: lo que ya no está en db se borra en Supabase.
      En gastos solo se conservan los id que existen en la tabla expenses (uuid);
@@ -341,30 +367,35 @@ async function syncFromCloud(){
       }
     }
   }
+  const antesIngresos=(db.ingresos||[]).length,antesGastos=(db.gastos||[]).length;
+  db.ingresos=deduplicarExactos('ingresos',db.ingresos||[]);
+  db.gastos=deduplicarExactos('gastos',db.gastos||[]);
+  const limpioDuplicados=db.ingresos.length<antesIngresos||db.gastos.length<antesGastos;
   locked=false;
   saveLocal();
   cloudReady=true;
+  /* Si la nube traía duplicados exactos, se sube la versión limpia:
+     reconcileTable borra en Supabase los id sobrantes y el respaldo
+     queda con un solo registro, para que no revivan al sincronizar. */
+  if(limpioDuplicados&&expenses!==null&&incomes!==null)await pushAllCloud();
 }
 
 async function addExpenseCloud(n){
   if(!sessionUser||!householdId||!activada||accesoVencido())return;
-  const {data,error}=await sb.from('expenses').insert({
-    household_id:householdId,created_by:sessionUser.id,concept:n.desc,
+  if(!isUuid(n.id))n.id=nuevoId();
+  /* Upsert con el id estable del cliente: reintentar el guardado
+     actualiza el mismo gasto, nunca crea otro. */
+  const {data,error}=await sb.from('expenses').upsert({
+    id:n.id,household_id:householdId,created_by:sessionUser.id,concept:n.desc,
     amount:Number(n.monto||0),category:n.cat||'Otros',spent_on:n.fecha||day()
-  }).select().single();
+  },{onConflict:'id'}).select().single();
   if(error)throw error;
   n.id=data.id;
 }
 
 async function updateExpenseCloud(n){
   if(!sessionUser||!householdId||!activada||accesoVencido())return;
-  if(!isUuid(n.id)){await addExpenseCloud(n);return;}
-  const {data,error}=await sb.from('expenses').update({
-    concept:n.desc,amount:Number(n.monto||0),
-    category:n.cat||'Otros',spent_on:n.fecha||day()
-  }).eq('id',n.id).eq('household_id',householdId).select();
-  if(error)throw error;
-  if(!data||!data.length)await addExpenseCloud(n);
+  await addExpenseCloud(n);
 }
 
 async function deleteExpenseCloud(id){
@@ -602,6 +633,8 @@ function noHouseholdView(){
 }
 
 function form(k,r){
+  const registroId=r.id||nuevoId();
+  let guardando=false;
   const inputs={};
   const fields=S[k][1].map(([f,l,t])=>{
     const o=t==='who'?[...new Set(['Todos',...(db.miembros||[]),...(r[f]?[r[f]]:[])])]:t;
@@ -614,19 +647,28 @@ function form(k,r){
   });
   $('#d').replaceChildren(el('form',{onsubmit:async e=>{
     e.preventDefault();
-    const n={...r,id:r.id||Date.now().toString(36)};
+    if(guardando)return;
+    guardando=true;
+    const botonGuardar=e.target.querySelector('button.pri');
+    if(botonGuardar){botonGuardar.disabled=true;botonGuardar.textContent='Guardando…';}
+    const n={...r,id:registroId};
     for(const f in inputs)n[f]=inputs[f].value;
     if(k==='presupuestos'&&db[k].some(x=>x.cat===n.cat&&x.id!==n.id))return alert('Esa categoría ya tiene presupuesto. Edítalo.');
     try{
       if(k==='gastos'&&!r.id)await addExpenseCloud(n);
       else if(k==='gastos'&&r.id)await updateExpenseCloud(n);
-      const i=db[k].findIndex(x=>x.id===n.id);
+      const i=db[k].findIndex(x=>String(x.id)===String(n.id));
       i<0?db[k].push(n):db[k][i]=n;
+      if(k==='ingresos'||k==='gastos')db[k]=deduplicarExactos(k,db[k]);
       saveLocal();
       await pushAllCloud();
       $('#d').close();
       render();
-    }catch(err){alert(err.message||'No se pudo guardar en la nube.');}
+    }catch(err){
+      guardando=false;
+      if(botonGuardar){botonGuardar.disabled=false;botonGuardar.textContent='Guardar';}
+      alert(err.message||'No se pudo guardar en la nube.');
+    }
   }},el('h3',{textContent:S[k][0]}),...fields,el('div',{className:'acts'},el('button',{className:'pri',textContent:'Guardar'}),el('button',{type:'button',textContent:'Cancelar',onclick:()=>$('#d').close()}))));
   $('#d').showModal();
 }
@@ -868,11 +910,14 @@ function listaView(){
   const totalReal=comprados.reduce((t,x)=>t+superSubtotal(x),0);
   const falta=pendientes.reduce((t,x)=>t+superSubtotal(x),0);
   const nuevo=()=>form('lista',{cantidad:1,unidad:'pieza',categoria:'Despensa',comprado:'Pendiente'});
+  let pasando=false;
   const pasar=async()=>{
+    if(pasando)return;
     if(!comprados.length)return alert('Primero tacha lo que ya compraste.');
     if(!totalReal)return alert('Pon el precio real o estimado de lo comprado para pasarlo a gasto.');
     if(!confirm('Pasar '+comprados.length+' producto(s) comprados a un gasto de Despensa por '+money(totalReal)+' y quitarlos de la lista?'))return;
-    const n={id:Date.now().toString(36),desc:'Súper: '+comprados.map(x=>x.desc).join(', ').slice(0,180),cat:'Despensa',monto:Math.round(totalReal*100)/100,fecha:day()};
+    pasando=true;
+    const n={id:nuevoId(),desc:'Súper: '+comprados.map(x=>x.desc).join(', ').slice(0,180),cat:'Despensa',monto:Math.round(totalReal*100)/100,fecha:day()};
     try{
       await addExpenseCloud(n);
       db.gastos.push(n);
@@ -882,7 +927,7 @@ function listaView(){
       const ok=await pushAllCloud();
       render();
       alert(ok?'Listo: gasto de súper registrado por '+money(totalReal)+'.':'El gasto quedó registrado, pero la lista no se sincronizó. No lo pases otra vez; revisa tu conexión y vuelve a abrir GastIA.');
-    }catch(err){alert(err.message||'No se pudo registrar el gasto en la nube.');}
+    }catch(err){pasando=false;alert(err.message||'No se pudo registrar el gasto en la nube.');}
   };
   const head=[el('h3',{},ico('canasta'),' Lista del súper'),
     el('div',{className:'card super-total'},
