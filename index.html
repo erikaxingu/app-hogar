@@ -1,5 +1,5 @@
 <!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GastIA</title><meta name="description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:type" content="website"><meta property="og:site_name" content="GastIA"><meta property="og:title" content="GastIA"><meta property="og:description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:url" content="https://app-hogar.pages.dev/"><meta property="og:image" content="https://app-hogar.pages.dev/og-gastia.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="GastIA — bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas y metas"><meta property="og:locale" content="es_MX"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="GastIA"><meta name="twitter:description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta name="twitter:image" content="https://app-hogar.pages.dev/og-gastia.png">
+<title>GastIA</title><meta name="description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, inventario de alacena, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:type" content="website"><meta property="og:site_name" content="GastIA"><meta property="og:title" content="GastIA"><meta property="og:description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, inventario de alacena, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:url" content="https://app-hogar.pages.dev/"><meta property="og:image" content="https://app-hogar.pages.dev/og-gastia.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="GastIA — bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas y metas"><meta property="og:locale" content="es_MX"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="GastIA"><meta name="twitter:description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, inventario de alacena, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta name="twitter:image" content="https://app-hogar.pages.dev/og-gastia.png">
 <meta name="color-scheme" content="light dark">
 <script>try{document.documentElement.dataset.tema=localStorage.getItem('gastia_tema')||'pistacho';document.documentElement.dataset.modo=localStorage.getItem('gastia_modo')||'dia'}catch(e){document.documentElement.dataset.tema='pistacho';document.documentElement.dataset.modo='dia'}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;overfl
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;font-size:11.5px;border-radius:16px}
 nav button::before{font-size:21px;line-height:1.2}
 nav button:nth-child(1)::before{content:"🏠"}nav button:nth-child(2)::before{content:"🛒"}nav button:nth-child(3)::before{content:"🧺"}nav button:nth-child(4)::before{content:"💰"}
-nav button:nth-child(5)::before{content:"🧾"}nav button:nth-child(6)::before{content:"📊"}nav button:nth-child(7)::before{content:"💳"}nav button:nth-child(8)::before{content:"🐷"}nav button:nth-child(9)::before{content:"📅"}
+nav button:nth-child(5)::before{content:"🥫"}nav button:nth-child(6)::before{content:"🧾"}nav button:nth-child(7)::before{content:"📊"}nav button:nth-child(8)::before{content:"💳"}nav button:nth-child(9)::before{content:"🐷"}nav button:nth-child(10)::before{content:"📅"}
 main{padding:4px 12px 24px}
 button,.btn{min-height:44px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center}
 .card{border-radius:18px;padding:14px}
@@ -64,6 +64,14 @@ progress{height:12px;accent-color:#5d8a45}.cal{border-color:#e6edd9;box-shadow:0
 footer{color:var(--suave)}footer a{color:var(--verde);font-weight:800}
 .super-cat{margin:18px 0 8px}.super-item{display:flex;gap:12px;align-items:flex-start}.super-item input[type=checkbox]{width:26px;height:26px;min-height:26px;flex:0 0 auto;margin-top:3px;accent-color:#1d5c3d}.super-item .grow{flex:1;min-width:0}.super-item .nombre{font-weight:900;color:var(--verde);font-size:17px}.super-item.comprado .nombre,.super-item.comprado .detalle{text-decoration:line-through;opacity:.55}.super-item .detalle{color:var(--suave);font-size:13px}.super-item .subtotal{font-weight:900;color:var(--verde);white-space:nowrap}.super-total{background:linear-gradient(150deg,#fff,#f2f7e8);border-top:5px solid var(--pistacho)}
 
+.alacena-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.alacena-resumen .card{margin:0;text-align:center}.alacena-resumen b{display:block;font-family:Fraunces,serif;font-size:27px;color:var(--verde)}
+.alacena-item{border-left:5px solid var(--pistacho)}.alacena-item.alerta{border-left-color:#d97706}.alacena-item.vencido{border-left-color:#b42318;background:linear-gradient(150deg,var(--superficie,#fff),#fff1f0)}
+html[data-modo="noche"] .alacena-item.vencido{background:linear-gradient(150deg,var(--superficie),#3a1d1d)}
+.alacena-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.alacena-top .nombre{font-weight:900;color:var(--verde);font-size:18px}.alacena-top .cantidad{font-family:Fraunces,serif;font-weight:900;color:var(--verde);white-space:nowrap;font-size:20px}
+.alacena-meta{color:var(--suave);font-size:13px;margin-top:3px}.alacena-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.alacena-tags span{background:var(--superficie2,#f2f7e8);border:1px solid var(--borde,#e6edd9);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:800;color:var(--verde)}
+.alacena-tags .mal{background:#fee4e2;border-color:#fecdca;color:#7a271a}.alacena-tags .ojo{background:#fef0c7;border-color:#fedf89;color:#7a4a00}
+html[data-modo="noche"] .alacena-tags .mal{background:#4a2320;color:#ffd7d2}html[data-modo="noche"] .alacena-tags .ojo{background:#4a3a16;color:#ffe9a8}
+.alacena-filtros{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:620px){.alacena-filtros{grid-template-columns:2fr 1fr 1fr}}
 /* Temas GastIA: Pistacho / Loto / Bosque + Día/Noche */
 :root{--fondo:#fbf7ee;--superficie:#ffffff;--superficie2:#f2f7e8;--borde:#e6edd9;--primario:#123524;--primario2:#1d5c3d;--glow1:#dce8c8;--glow2:#f7e3e8}
 html[data-tema="loto"]{--verde:#7a2447;--pistacho:#e8a7b8;--pistacho2:#f7d7e0;--loto:#9dbe7a;--loto2:#eef4e2;--crema:#fff7f9;--tinta:#3d2432;--suave:#8a6474;--fondo:#fff7f9;--superficie:#ffffff;--superficie2:#fdf0f3;--borde:#f3dbe4;--primario:#7a2447;--primario2:#a83a63;--glow1:#f7d7e0;--glow2:#dce8c8}
@@ -111,6 +119,7 @@ const SUPER_CAT=['Frutas y verduras','Carnes y pescados','Lácteos y huevo','Pan
 const S={
   gastos:['Gastos',[D,C,M('monto','Monto ($)'),['fecha','Fecha','date'],['forma','Forma de pago',['Efectivo','Débito','Crédito','Transferencia']],['quien','Para quién','who']]],
   lista:['Lista del súper',[['desc','Producto'],M('cantidad','Cantidad'),['unidad','Unidad',['pieza','kg','g','litro','ml','paquete','caja','bolsa','lata','botella','docena','manojo']],['categoria','Categoría',SUPER_CAT],M('precioEstimado','Precio estimado c/u ($)'),M('precioReal','Precio real c/u ($)'),['comprado','Estado',['Pendiente','Comprado']]]],
+  alacena:['Alacena',[['desc','Producto'],['tipo','Tipo',['Perecedero','No perecedero']],['categoria','Categoría',SUPER_CAT],M('cantidad','Cantidad que tienes'),['unidad','Unidad',['pieza','kg','g','litro','ml','paquete','caja','bolsa','lata','botella','docena','manojo']],['ubicacion','Ubicación',['Alacena','Refrigerador','Congelador','Frutero','Despensa','Baño','Lavandería','Mascotas','Otro']],['caducidad','Fecha de caducidad (opcional)','date'],M('minimo','Mínimo que quieres tener'),['nota','Nota (opcional)']]],
   ingresos:['Ingresos',[D,M('monto','Monto ($)'),['fecha','Fecha','date']]],
   fijos:['Pagos fijos',[D,C,M('monto','Monto aproximado ($)'),M('dia','Día límite de pago (1 a 31)')]],
   presupuestos:['Presupuesto',[C,M('monto','Límite al mes ($)')]],
@@ -273,6 +282,7 @@ async function syncFromCloud(){
          la clave (aunque esté vacía), esa es la lista compartida vigente. */
       if(Array.isArray(bak.payload.lista))db.lista=bak.payload.lista;
       if(Array.isArray(bak.payload.listasSuper))db.listasSuper=bak.payload.listasSuper;
+      if(Array.isArray(bak.payload.alacena))db.alacena=bak.payload.alacena;
       /* Detalles extra de gastos que expenses no guarda. */
       if(Array.isArray(bak.payload.gastos)){
         const extra=new Map(bak.payload.gastos.map(g=>[String(g.id),g]));
@@ -495,6 +505,7 @@ function authView(){
     ['🏠 Inicio','Tu dinero del mes de un vistazo.'],
     ['🛒 Gastos','Registra en qué se va tu dinero.'],
     ['🧺 Lista del súper','Cantidad, precios, tachar, guardar listas con fecha y reporte de productos recurrentes.'],
+    ['🥫 Inventario de alacena','Perecederos y no perecederos, caducidades, mínimos y faltantes a tu lista del súper.'],
     ['💰 Ingresos','Lleva el control de lo que entra.'],
     ['🧾 Pagos fijos','No olvides ningún pago del mes.'],
     ['📊 Presupuesto','Pon límites por categoría.'],
@@ -609,8 +620,10 @@ function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.
   const grafica=el('div',{className:'card'},el('h3',{textContent:'Categorías del mes'}),...CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c));if(!v)return '';return el('div',{className:'barra'},el('label',{},el('span',{textContent:c}),el('span',{textContent:money(v)})),el('div',{className:'track'},el('div',{className:'fill '+(CAT.indexOf(c)%2?'loto':''),style:'width:'+Math.max(4,Math.round(v/maxCat*100))+'%'})))}).filter(Boolean));
   const listaPend=(db.lista||[]).filter(x=>x.comprado!=='Comprado');
   const listaCard=el('div',{className:'card dia'},el('h3',{textContent:'🧺 Lista del súper'}),el('p',{textContent:listaPend.length?listaPend.length+' producto(s) por comprar · estimado '+money(listaPend.reduce((t,x)=>t+superSubtotal(x),0)):'Tu lista está vacía. Agrega lo que falta en casa.'}),el('div',{className:'acts'},btn('Abrir lista del súper',()=>{view='lista';render()},'pri')));
+  const alacenaAlertas=(db.alacena||[]).filter(x=>alacenaEstado(x).alerta);
+  const alacenaCard=el('div',{className:'card dia'},el('h3',{textContent:'🥫 Inventario de alacena'}),el('p',{textContent:(db.alacena||[]).length?db.alacena.length+' producto(s) en casa'+(alacenaAlertas.length?' · ⚠️ '+alacenaAlertas.length+' con alerta de caducidad o bajo mínimo':' · todo en orden'):'Registra lo que tienes: perecederos y no perecederos, con caducidad y mínimo.'}),el('div',{className:'acts'},btn('Abrir alacena',()=>{view='alacena';render()},'pri')));
   const recurrentes=[el('h3',{textContent:'🔁 Recurrentes del hogar'}),...(db.fijos.length?[...db.fijos].sort((a,b)=>a.dia-b.dia).map(f=>card('fijos',f)):[el('div',{className:'card'},'Agrega tus pagos recurrentes: luz, agua, internet, renta…')])];
-  return [...(avisoVenc?[avisoVenc]:[]),el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),bitacora,listaCard,grafica,...historial,...recurrentes,el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),el('h3',{textContent:'En qué se va el dinero'}),...cats,el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-gastia-'+day()+'.json'}).click()),el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=normalize(JSON.parse(await e.target.files[0].text()));if(!o)throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();await pushAllCloud();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
+  return [...(avisoVenc?[avisoVenc]:[]),el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),bitacora,listaCard,alacenaCard,grafica,...historial,...recurrentes,el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),el('h3',{textContent:'En qué se va el dinero'}),...cats,el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-gastia-'+day()+'.json'}).click()),el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=normalize(JSON.parse(await e.target.files[0].text()));if(!o)throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();await pushAllCloud();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
 const superQty=x=>x.cantidad===''||x.cantidad==null?1:Math.max(0,Number(x.cantidad)||0);
 const superPrecio=x=>x.comprado==='Comprado'&&Number(x.precioReal)>0?Number(x.precioReal):Number(x.precioEstimado||0);
 const superSubtotal=x=>superQty(x)*superPrecio(x);
@@ -686,6 +699,119 @@ function superHistorial(){
   return out;
 }
 
+const alacenaQty=x=>Math.max(0,Number(x.cantidad)||0);
+const alacenaMin=x=>Math.max(0,Number(x.minimo)||0);
+const alacenaDias=x=>{
+  if(!x.caducidad)return null;
+  const hoy=new Date(day()+'T12:00'),cad=new Date(x.caducidad+'T12:00');
+  return Math.round((cad-hoy)/86400000);
+};
+function alacenaEstado(x){
+  const qty=alacenaQty(x),min=alacenaMin(x),dias=alacenaDias(x);
+  const vencido=dias!==null&&dias<0;
+  const vencePronto=dias!==null&&dias>=0&&dias<=7;
+  const agotado=qty<=0;
+  const bajo=min>0&&qty<=min;
+  return {qty,min,dias,vencido,vencePronto,agotado,bajo,alerta:vencido||vencePronto||agotado||bajo};
+}
+const alacenaReponer=x=>{
+  const e=alacenaEstado(x);
+  if(e.qty<e.min)return Math.max(1,Math.ceil((e.min-e.qty)*100)/100);
+  if(e.bajo||e.agotado)return Math.max(1,e.min||1);
+  return 0;
+};
+async function alacenaGuardar(){saveLocal();await pushAllCloud();render()}
+async function alacenaMover(x,signo){
+  const v=prompt((signo>0?'¿Cuánto agregas de ':'¿Cuánto consumes de ')+x.desc+'? ('+(x.unidad||'pieza')+')','1');
+  if(v===null)return;
+  const n=Number(String(v).replace(',','.'));
+  if(!(n>0))return alert('Pon una cantidad mayor a cero.');
+  x.cantidad=Math.round(Math.max(0,alacenaQty(x)+signo*n)*1000)/1000;
+  await alacenaGuardar();
+}
+async function alacenaFaltantesALista(solo){
+  const faltantes=(solo?[solo]:(db.alacena||[])).filter(x=>alacenaReponer(x)>0);
+  if(!faltantes.length)return alert('No hay faltantes bajo el mínimo.');
+  if(!solo&&!confirm('Pasar '+faltantes.length+' faltante(s) de la alacena a tu lista del súper?'))return;
+  db.lista=db.lista||[];
+  for(const x of faltantes){
+    const cant=alacenaReponer(x);
+    const ya=db.lista.find(y=>y.comprado!=='Comprado'&&superClave(y)===superClave(x));
+    if(ya)ya.cantidad=Math.round((superQty(ya)+cant)*1000)/1000;
+    else db.lista.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),desc:x.desc,cantidad:cant,unidad:x.unidad||'pieza',categoria:x.categoria||'Despensa',precioEstimado:'',precioReal:'',comprado:'Pendiente'});
+  }
+  saveLocal();await pushAllCloud();
+  alert(faltantes.length+' faltante(s) en tu lista del súper.');
+  view='lista';render();
+}
+let alacenaBusca='',alacenaTipo='Todos',alacenaFiltro='Todos';
+function alacenaView(){
+  const items=db.alacena||[];
+  const estados=items.map(x=>[x,alacenaEstado(x)]);
+  const vencidos=estados.filter(([,e])=>e.vencido);
+  const pronto=estados.filter(([,e])=>e.vencePronto);
+  const bajos=estados.filter(([,e])=>e.bajo||e.agotado);
+  const nuevo=()=>form('alacena',{tipo:'Perecedero',categoria:'Despensa',cantidad:1,unidad:'pieza',ubicacion:'Alacena',minimo:1});
+  const resumen=el('div',{className:'alacena-resumen'},
+    ...[['En casa',items.length],['Perecederos',items.filter(x=>x.tipo!=='No perecedero').length],['No perecederos',items.filter(x=>x.tipo==='No perecedero').length],['⚠️ Alertas',estados.filter(([,e])=>e.alerta).length]]
+      .map(([t,v])=>el('div',{className:'card'},el('b',{textContent:String(v)}),t)));
+  const head=[el('h3',{textContent:'🥫 Inventario de alacena'}),
+    el('p',{textContent:'Todo lo que tienes en casa: perecederos y no perecederos, dónde está, cuánto queda, cuándo caduca y el mínimo para reponer.'}),
+    resumen,
+    el('div',{className:'acts'},btn('+ Agregar producto',nuevo,'pri'),btn('Pasar faltantes a lista del súper',()=>alacenaFaltantesALista()))];
+  if(vencidos.length||pronto.length||bajos.length){
+    head.push(el('div',{className:'card alacena-item '+(vencidos.length?'vencido':'alerta')},
+      el('h3',{textContent:'⚠️ Alertas de alacena'}),
+      ...(vencidos.length?[el('div',{textContent:'🔴 Vencidos: '+vencidos.map(([x,e])=>x.desc+' (hace '+Math.abs(e.dias)+(Math.abs(e.dias)===1?' día':' días')+')').join(', ')})]:[]),
+      ...(pronto.length?[el('div',{textContent:'🟠 Vencen en 7 días o menos: '+pronto.map(([x,e])=>x.desc+' ('+(e.dias===0?'hoy':e.dias===1?'mañana':'en '+e.dias+' días')+')').join(', ')})]:[]),
+      ...(bajos.length?[el('div',{textContent:'🟡 Bajo mínimo o agotados: '+bajos.map(([x,e])=>x.desc+' ('+e.qty+' '+(x.unidad||'pieza')+(e.min?' de mínimo '+e.min:'')+')').join(', ')})]:[])
+    ));
+  }
+  const buscar=el('input',{type:'search',placeholder:'Buscar producto…',value:alacenaBusca,oninput:()=>{alacenaBusca=buscar.value;render();const n=document.querySelector('.alacena-filtros input');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}});
+  const selTipo=el('select',{onchange:()=>{alacenaTipo=selTipo.value;render()}},...['Todos','Perecedero','No perecedero'].map(t=>new Option(t==='Todos'?'Todos los tipos':t+'s',t)));
+  selTipo.value=alacenaTipo;
+  const selFiltro=el('select',{onchange:()=>{alacenaFiltro=selFiltro.value;render()}},...['Todos','Con alerta','Vencen pronto','Bajo mínimo'].map(t=>new Option(t,t)));
+  selFiltro.value=alacenaFiltro;
+  head.push(el('div',{className:'card alacena-filtros'},buscar,selTipo,selFiltro));
+  if(!items.length)return [...head,el('div',{className:'card'},'Tu inventario está vacío. Agrega leche, huevo, arroz, frijol, papel, detergente… todo lo de tu alacena, refri y congelador.')];
+  const q=alacenaBusca.trim().toLocaleLowerCase('es-MX');
+  const visibles=estados.filter(([x,e])=>{
+    if(alacenaTipo!=='Todos'&&(x.tipo||'Perecedero')!==alacenaTipo)return false;
+    if(alacenaFiltro==='Con alerta'&&!e.alerta)return false;
+    if(alacenaFiltro==='Vencen pronto'&&!(e.vencido||e.vencePronto))return false;
+    if(alacenaFiltro==='Bajo mínimo'&&!(e.bajo||e.agotado))return false;
+    return !q||String(x.desc||'').toLocaleLowerCase('es-MX').includes(q)||String(x.categoria||'').toLocaleLowerCase('es-MX').includes(q)||String(x.ubicacion||'').toLocaleLowerCase('es-MX').includes(q);
+  }).sort(([a,ea],[b,eb])=>(ea.dias===null?9999:ea.dias)-(eb.dias===null?9999:eb.dias)||String(a.desc||'').localeCompare(String(b.desc||''),'es-MX'));
+  if(!visibles.length)return [...head,el('div',{className:'card'},'Nada coincide con ese filtro.')];
+  const out=[...head];
+  const ubicaciones=[...new Set(visibles.map(([x])=>x.ubicacion||'Alacena'))];
+  for(const u of ubicaciones){
+    out.push(el('h3',{className:'super-cat',textContent:'📍 '+u}));
+    for(const [x,e] of visibles.filter(([y])=>(y.ubicacion||'Alacena')===u)){
+      const tags=[
+        el('span',{textContent:(x.tipo==='No perecedero'?'🧂 No perecedero':'🥛 Perecedero')}),
+        el('span',{textContent:x.categoria||'Despensa'}),
+        ...(e.min?[el('span',{className:e.bajo?'ojo':'',textContent:'Mínimo: '+e.min+' '+(x.unidad||'pieza')})]:[]),
+        ...(x.caducidad?[el('span',{className:e.vencido?'mal':e.vencePronto?'ojo':'',textContent:e.vencido?'🔴 Venció hace '+Math.abs(e.dias)+(Math.abs(e.dias)===1?' día':' días'):e.dias===0?'🟠 Caduca hoy':e.dias===1?'🟠 Caduca mañana':'Caduca en '+e.dias+' días · '+superFecha(x.caducidad)})]:[]),
+        ...(e.agotado?[el('span',{className:'mal',textContent:'🔴 Agotado'})]:e.bajo?[el('span',{className:'ojo',textContent:'🟡 Bajo mínimo'})]:[])
+      ];
+      out.push(el('div',{className:'card alacena-item'+(e.vencido?' vencido':e.alerta?' alerta':'')},
+        el('div',{className:'alacena-top'},
+          el('div',{},el('div',{className:'nombre',textContent:x.desc}),el('div',{className:'alacena-meta',textContent:(x.ubicacion||'Alacena')+(x.nota?' · '+x.nota:'')})),
+          el('div',{className:'cantidad',textContent:e.qty+' '+(x.unidad||'pieza')})),
+        el('div',{className:'alacena-tags'},...tags),
+        el('div',{className:'acts'},
+          btn('− Consumir',()=>alacenaMover(x,-1)),
+          btn('+ Agregar',()=>alacenaMover(x,1)),
+          ...(alacenaReponer(x)>0?[btn('A lista del súper',()=>alacenaFaltantesALista(x),'pri')]:[]),
+          btn('Editar',()=>form('alacena',x)),
+          btn('Borrar',async()=>{if(confirm('¿Quitar '+x.desc+' del inventario?')){db.alacena=db.alacena.filter(y=>y!==x);await alacenaGuardar();}})
+        )));
+    }
+  }
+  return out;
+}
+
 function listaView(){
   const items=db.lista||[];
   const comprados=items.filter(x=>x.comprado==='Comprado');
@@ -758,7 +884,7 @@ function render(){
   if(accesoVencido()){$('#nav').replaceChildren();$('#m').replaceChildren(...pausaView());return;}
   if(householdMissing||!householdId){$('#nav').replaceChildren();$('#m').replaceChildren(...noHouseholdView());return;}
   $('#nav').replaceChildren(...['inicio',...Object.keys(S)].map(k=>{const b=btn(S[k]?.[0]||'Inicio',()=>{view=k;render()});b.setAttribute('aria-current',k===view);return b}));
-  $('#m').replaceChildren(...(view==='inicio'?home():view==='lista'?listaView():view==='pendientes'?agenda():view==='gastos'?[el('h3',{textContent:'🗓️ Bitácora e historial de gastos'}),btn('+ Anotar gasto',()=>form('gastos',{fecha:day()}),'pri'),...[...db.gastos].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(r=>card('gastos',r))]:[btn('Agregar',()=>form(view,{}),'pri'),...[...db[view]].reverse().map(r=>card(view,r))]));
+  $('#m').replaceChildren(...(view==='inicio'?home():view==='lista'?listaView():view==='alacena'?alacenaView():view==='pendientes'?agenda():view==='gastos'?[el('h3',{textContent:'🗓️ Bitácora e historial de gastos'}),btn('+ Anotar gasto',()=>form('gastos',{fecha:day()}),'pri'),...[...db.gastos].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(r=>card('gastos',r))]:[btn('Agregar',()=>form(view,{}),'pri'),...[...db[view]].reverse().map(r=>card(view,r))]));
 }
 
 /* Tema y modo guardados en este teléfono */
