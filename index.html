@@ -437,7 +437,7 @@ function authView(){
     ['☁️ Respaldo en la nube','Tus cuentas seguras y sincronizadas.'],
     ['🎨 Colores','Elige el tono de Mi Gastito.']
   ];
-  return [el('div',{className:'card'},
+  return [el('div',{className:'card',style:'text-align:center;font-weight:800'},'Libre de publicidad'), el('div',{className:'card'},
     el('h3',{textContent:authMode==='login'?'Iniciar sesión':'Crear cuenta nueva'}),
     el('label',{},'Correo',email),
     el('label',{},'Contraseña',pass),
