@@ -120,8 +120,8 @@ const S={
 };
 let db,view='inicio',mes,locked=false,sessionUser=null,householdId=null,householdMissing=false,authMode='login',cloudReady=false;
 let activada=null,activacionPara=null,activacionError='',venceEn=null,authChecked=false,datosPara=null;
-const empty=()=>Object.fromEntries(Object.keys(S).map(k=>[k,[]]));
-const normalize=o=>{if(!o||typeof o!=='object'||Array.isArray(o))return null;const n={...o};for(const k of Object.keys(S))if(!Array.isArray(n[k]))n[k]=[];return n};
+const empty=()=>({...Object.fromEntries(Object.keys(S).map(k=>[k,[]])),listasSuper:[]});
+const normalize=o=>{if(!o||typeof o!=='object'||Array.isArray(o))return null;const n={...o};for(const k of Object.keys(S))if(!Array.isArray(n[k]))n[k]=[];if(!Array.isArray(n.listasSuper))n.listasSuper=[];return n};
 const valid=o=>!!normalize(o);
 try{const r=localStorage.getItem(KEY);db=r?normalize(JSON.parse(r)):empty();if(!db)throw 0}catch{db=empty();locked=true}
 function saveLocal(){if(locked)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
@@ -164,7 +164,7 @@ async function reconcileTable(table,localIds){
 
 async function pushAllCloud(){
   if(!sessionUser||!householdId||!cloudReady||!activada||accesoVencido())return;
-  const payload=Object.fromEntries(Object.keys(S).map(k=>[k,db[k]||[]]));
+  const payload={...Object.fromEntries(Object.keys(S).map(k=>[k,db[k]||[]])),listasSuper:db.listasSuper||[]};
   const {error:bakErr}=await sb.from('household_backups').upsert({
     household_id:householdId,
     members:db.miembros||[],
@@ -272,6 +272,7 @@ async function syncFromCloud(){
       /* Lista del súper: vive en el respaldo del hogar; si el respaldo trae
          la clave (aunque esté vacía), esa es la lista compartida vigente. */
       if(Array.isArray(bak.payload.lista))db.lista=bak.payload.lista;
+      if(Array.isArray(bak.payload.listasSuper))db.listasSuper=bak.payload.listasSuper;
       /* Detalles extra de gastos que expenses no guarda. */
       if(Array.isArray(bak.payload.gastos)){
         const extra=new Map(bak.payload.gastos.map(g=>[String(g.id),g]));
@@ -493,7 +494,7 @@ function authView(){
   const trae=[
     ['🏠 Inicio','Tu dinero del mes de un vistazo.'],
     ['🛒 Gastos','Registra en qué se va tu dinero.'],
-    ['🧺 Lista del súper','Cantidad, precios, tachar y compartir por WhatsApp.'],
+    ['🧺 Lista del súper','Cantidad, precios, tachar, guardar listas con fecha y reporte de productos recurrentes.'],
     ['💰 Ingresos','Lleva el control de lo que entra.'],
     ['🧾 Pagos fijos','No olvides ningún pago del mes.'],
     ['📊 Presupuesto','Pon límites por categoría.'],
@@ -630,6 +631,61 @@ const superTexto=()=>{
   return lineas.join('\n');
 };
 async function superGuardar(){saveLocal();await pushAllCloud();render()}
+const superFecha=f=>f?new Date(f+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Sin fecha';
+const superClave=x=>String(x.desc||'').trim().toLocaleLowerCase('es-MX').normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'|'+(x.unidad||'pieza');
+function superSnapshot(fecha,nombre,items){
+  const copia=items.map(x=>({...x}));
+  return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fecha:fecha||day(),nombre:nombre||'',items:copia,
+    totalEstimado:copia.reduce((t,x)=>t+superQty(x)*Number(x.precioEstimado||0),0),
+    totalReal:copia.filter(x=>x.comprado==='Comprado').reduce((t,x)=>t+superSubtotal(x),0),
+    creadaEn:new Date().toISOString()};
+}
+function superReporte(){
+  const map=new Map();
+  for(const lista of db.listasSuper||[]){
+    const vistos=new Set();
+    for(const x of lista.items||[]){
+      if(x.comprado!=='Comprado')continue;
+      const k=superClave(x);if(!x.desc)continue;
+      const r=map.get(k)||{desc:x.desc,unidad:x.unidad||'pieza',categoria:x.categoria||'Otros',veces:0,cantidad:0,gasto:0,ultima:''};
+      if(!vistos.has(k)){r.veces++;vistos.add(k)}
+      r.cantidad+=superQty(x);r.gasto+=superSubtotal(x);
+      if((lista.fecha||'')>r.ultima)r.ultima=lista.fecha||'';
+      map.set(k,r);
+    }
+  }
+  return [...map.values()].sort((a,b)=>b.veces-a.veces||b.gasto-a.gasto);
+}
+function superHistorial(){
+  const listas=[...(db.listasSuper||[])].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.creadaEn||'').localeCompare(String(a.creadaEn||'')));
+  const reporte=superReporte();
+  const out=[el('h3',{textContent:'📅 Listas guardadas con fecha'})];
+  if(!listas.length)out.push(el('div',{className:'card'},'Todavía no guardas listas. Guarda la lista de hoy o pasa comprados a gasto y quedará en el historial.'));
+  for(const l of listas){
+    const comprados=(l.items||[]).filter(x=>x.comprado==='Comprado').length;
+    out.push(el('div',{className:'card dia'},
+      el('b',{textContent:superFecha(l.fecha)+(l.nombre?' · '+l.nombre:'')}),
+      el('div',{textContent:(l.items||[]).length+' producto(s) · '+comprados+' comprado(s) · estimado '+money(l.totalEstimado||0)+(l.totalReal?' · real '+money(l.totalReal):'')}),
+      el('div',{className:'detalle',textContent:(l.items||[]).map(x=>x.desc).filter(Boolean).join(', ')}),
+      el('div',{className:'acts'},
+        btn('Duplicar a lista actual',async()=>{
+          if((db.lista||[]).length&&!confirm('Esto reemplaza tu lista actual por una copia de la del '+superFecha(l.fecha)+', con todo pendiente. ¿Continuar?'))return;
+          db.lista=(l.items||[]).map((x,i)=>({...x,id:Date.now().toString(36)+i,comprado:'Pendiente',precioReal:''}));
+          await superGuardar();alert('Lista duplicada. Ya puedes tachar lo que compres.');
+        },'pri'),
+        btn('Borrar del historial',async()=>{if(confirm('¿Borrar la lista guardada del '+superFecha(l.fecha)+'?')){db.listasSuper=db.listasSuper.filter(y=>y.id!==l.id);await superGuardar();}})
+      )));
+  }
+  out.push(el('h3',{textContent:'🔁 Reporte de productos recurrentes'}));
+  if(!reporte.length)out.push(el('div',{className:'card'},'Cuando guardes listas con productos comprados, aquí verás qué compras seguido, cuánto llevas gastado y cuándo fue la última vez.'));
+  else out.push(el('div',{className:'card'},...reporte.map(r=>el('div',{className:'mov'},
+    el('span',{},r.desc,el('small',{textContent:r.categoria+' · '+r.veces+(r.veces===1?' vez':' veces')+' · '+r.cantidad+' '+r.unidad+' en total · última compra: '+superFecha(r.ultima)})),
+    el('b',{textContent:money(r.gasto),title:'Promedio por compra: '+money(r.gasto/r.veces)}),
+    el('small',{textContent:'prom. '+money(r.gasto/r.veces)+'/compra'})
+  ))));
+  return out;
+}
+
 function listaView(){
   const items=db.lista||[];
   const comprados=items.filter(x=>x.comprado==='Comprado');
@@ -646,6 +702,7 @@ function listaView(){
     try{
       await addExpenseCloud(n);
       db.gastos.push(n);
+      db.listasSuper=[...(db.listasSuper||[]),superSnapshot(day(),'Compra registrada',comprados)];
       db.lista=pendientes;
       saveLocal();
       const ok=await pushAllCloud();
@@ -662,10 +719,11 @@ function listaView(){
         btn('+ Agregar producto',nuevo,'pri'),
         el('a',{className:'btn',textContent:'Compartir por WhatsApp',target:'_blank',rel:'noopener',href:'https://api.whatsapp.com/send?text='+encodeURIComponent(superTexto())}),
         btn('Copiar lista',async()=>{try{await navigator.clipboard.writeText(superTexto());alert('Lista copiada.')}catch{alert(superTexto())}}),
+        btn('Guardar lista con fecha',async()=>{if(!items.length)return alert('Agrega productos primero.');const f=prompt('Fecha de la lista (AAAA-MM-DD)',day());if(f===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(f.trim()))return alert('Pon la fecha como 2026-12-31.');const nombre=prompt('Nombre de la lista (opcional)','Súper de la semana')||'';db.listasSuper=[...(db.listasSuper||[]),superSnapshot(f.trim(),nombre.trim(),items)];await superGuardar();alert('Lista guardada con fecha '+superFecha(f.trim())+'.');}),
         btn('Pasar comprados a gasto',pasar)
       )
     )];
-  if(!items.length)return [...head,el('div',{className:'card'},'Tu lista está vacía. Agrega leche, huevo, tortillas… lo que falte en casa.')];
+  if(!items.length)return [...head,el('div',{className:'card'},'Tu lista está vacía. Agrega leche, huevo, tortillas… lo que falte en casa.'),...superHistorial()];
   const grupos=[];
   for(const c of SUPER_CAT){
     const xs=items.filter(x=>(x.categoria||'Otros')===c);
@@ -689,7 +747,7 @@ function listaView(){
         el('div',{className:'subtotal',textContent:superSubtotal(x)?money(superSubtotal(x)):''})));
     }
   }
-  return [...head,...grupos];
+  return [...head,...grupos,...superHistorial()];
 }
 
 function render(){
