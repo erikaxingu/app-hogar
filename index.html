@@ -341,7 +341,7 @@ function pausaView(){
     el('h3',{textContent:'⏸️ Mi Gastito está en pausa'}),
     el('p',{textContent:'Tu acceso venció el '+fechaVencimiento()+'. Renueva tu mensualidad de $49 o elige la anualidad de $299 y sigue usando Mi Gastito con todas tus cuentas guardadas.'}),
     pagoAnualidadHogar(),pagoMensualidadHogar(),
-    el('p',{textContent:'¿Ya pagaste? Avísanos por WhatsApp de soporte al +52 990 103 8894 y te confirmamos tu acceso.'}),
+    el('p',{textContent:'¿Ya pagaste? Avísanos con el botón de Soporte y te confirmamos tu acceso.'}),
     el('div',{className:'acts'},pedirCodigoWhatsAppHogar()),
     el('div',{className:'acts'},
       btn('Ya pagué, verificar',async()=>{msg.textContent='Verificando…';await verificarActivacion();await cargarDatosSiActivo();render();}),
