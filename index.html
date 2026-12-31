@@ -1,6 +1,7 @@
 <!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GastIA</title><meta name="description" content="GastIA: bitácora diaria de gastos del hogar, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:type" content="website"><meta property="og:site_name" content="GastIA"><meta property="og:title" content="GastIA"><meta property="og:description" content="GastIA: bitácora diaria de gastos del hogar, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:url" content="https://app-hogar.pages.dev/"><meta property="og:image" content="https://app-hogar.pages.dev/og-gastia.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="GastIA — bitácora diaria de gastos del hogar, ingresos, pagos fijos, presupuesto, deudas y metas"><meta property="og:locale" content="es_MX"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="GastIA"><meta name="twitter:description" content="GastIA: bitácora diaria de gastos del hogar, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta name="twitter:image" content="https://app-hogar.pages.dev/og-gastia.png">
-<meta name="color-scheme" content="only light">
+<title>GastIA</title><meta name="description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:type" content="website"><meta property="og:site_name" content="GastIA"><meta property="og:title" content="GastIA"><meta property="og:description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta property="og:url" content="https://app-hogar.pages.dev/"><meta property="og:image" content="https://app-hogar.pages.dev/og-gastia.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="GastIA — bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas y metas"><meta property="og:locale" content="es_MX"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="GastIA"><meta name="twitter:description" content="GastIA: bitácora diaria de gastos del hogar, lista del súper, ingresos, pagos fijos, presupuesto, deudas, metas y agenda, con respaldo en la nube."><meta name="twitter:image" content="https://app-hogar.pages.dev/og-gastia.png">
+<meta name="color-scheme" content="light dark">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('gastia_tema')||'pistacho';document.documentElement.dataset.modo=localStorage.getItem('gastia_modo')||'dia'}catch(e){document.documentElement.dataset.tema='pistacho';document.documentElement.dataset.modo='dia'}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GastIA"><link rel="icon" href="logo-gastia.png"><link rel="apple-touch-icon" href="icono-180.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +15,7 @@ input,select,textarea{display:block;width:100%;font:inherit;font-size:16px;paddi
 label{display:block;margin:10px 0}.card{background:#fff;border:1px solid #eedbe6;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpis .card{margin:0}.kpis b{display:block;font-size:24px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:10px}.cal button{padding:9px 0;min-width:0}progress{width:100%;accent-color:#b83b72}dialog{width:min(520px,94vw);border:0;border-radius:12px}dialog::backdrop{background:#0007}footer{text-align:center;font-size:13px;color:#7a5a72}
-:root{color-scheme:only light}
+:root{color-scheme:light}html[data-modo="noche"]{color-scheme:dark}
 body{-webkit-text-size-adjust:100%}
 header{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;border:0;font-size:21px}
 header button{float:none!important;border-radius:20px}
@@ -22,8 +23,8 @@ header button{float:none!important;border-radius:20px}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;overflow:visible;max-width:560px;margin:auto}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;font-size:11.5px;border-radius:16px}
 nav button::before{font-size:21px;line-height:1.2}
-nav button:nth-child(1)::before{content:"🏠"}nav button:nth-child(2)::before{content:"🛒"}nav button:nth-child(3)::before{content:"💰"}nav button:nth-child(4)::before{content:"🧾"}
-nav button:nth-child(5)::before{content:"📊"}nav button:nth-child(6)::before{content:"💳"}nav button:nth-child(7)::before{content:"🐷"}nav button:nth-child(8)::before{content:"📅"}
+nav button:nth-child(1)::before{content:"🏠"}nav button:nth-child(2)::before{content:"🛒"}nav button:nth-child(3)::before{content:"🧺"}nav button:nth-child(4)::before{content:"💰"}
+nav button:nth-child(5)::before{content:"🧾"}nav button:nth-child(6)::before{content:"📊"}nav button:nth-child(7)::before{content:"💳"}nav button:nth-child(8)::before{content:"🐷"}nav button:nth-child(9)::before{content:"📅"}
 main{padding:4px 12px 24px}
 button,.btn{min-height:44px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center}
 .card{border-radius:18px;padding:14px}
@@ -61,8 +62,40 @@ progress{height:12px;accent-color:#5d8a45}.cal{border-color:#e6edd9;box-shadow:0
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.chips span{background:#f2f7e8;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800;color:var(--verde)}.chips span:nth-child(2){background:#fdf0f3}
 .dia{border-left:5px solid var(--pistacho)}.dia.hoy{border-left-color:var(--loto);background:linear-gradient(150deg,#fff,#fdf0f3)}.mov{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px dashed #e6edd9}.mov:first-of-type{border-top:0}.mov small{display:block;color:var(--suave)}.mov b{white-space:nowrap;color:var(--verde)}
 footer{color:var(--suave)}footer a{color:var(--verde);font-weight:800}
+.super-cat{margin:18px 0 8px}.super-item{display:flex;gap:12px;align-items:flex-start}.super-item input[type=checkbox]{width:26px;height:26px;min-height:26px;flex:0 0 auto;margin-top:3px;accent-color:#1d5c3d}.super-item .grow{flex:1;min-width:0}.super-item .nombre{font-weight:900;color:var(--verde);font-size:17px}.super-item.comprado .nombre,.super-item.comprado .detalle{text-decoration:line-through;opacity:.55}.super-item .detalle{color:var(--suave);font-size:13px}.super-item .subtotal{font-weight:900;color:var(--verde);white-space:nowrap}.super-total{background:linear-gradient(150deg,#fff,#f2f7e8);border-top:5px solid var(--pistacho)}
+
+/* Temas GastIA: Pistacho / Loto / Bosque + Día/Noche */
+:root{--fondo:#fbf7ee;--superficie:#ffffff;--superficie2:#f2f7e8;--borde:#e6edd9;--primario:#123524;--primario2:#1d5c3d;--glow1:#dce8c8;--glow2:#f7e3e8}
+html[data-tema="loto"]{--verde:#7a2447;--pistacho:#e8a7b8;--pistacho2:#f7d7e0;--loto:#9dbe7a;--loto2:#eef4e2;--crema:#fff7f9;--tinta:#3d2432;--suave:#8a6474;--fondo:#fff7f9;--superficie:#ffffff;--superficie2:#fdf0f3;--borde:#f3dbe4;--primario:#7a2447;--primario2:#a83a63;--glow1:#f7d7e0;--glow2:#dce8c8}
+html[data-tema="bosque"]{--verde:#173d2a;--pistacho:#6f9a5b;--pistacho2:#cfdec2;--loto:#c9a86a;--loto2:#f3ead6;--crema:#f3f6ee;--tinta:#1e3327;--suave:#5d7263;--fondo:#f3f6ee;--superficie:#ffffff;--superficie2:#e9f0df;--borde:#d8e2cc;--primario:#173d2a;--primario2:#2e6b47;--glow1:#cfdec2;--glow2:#f3ead6}
+html[data-modo="noche"]{--verde:#eaf3df;--tinta:#f2f0e6;--suave:#b9c4ae;--fondo:#101a13;--crema:#101a13;--superficie:#1a261d;--superficie2:#223126;--borde:#33473a;--glow1:#24382a;--glow2:#33222b}
+html[data-tema="loto"][data-modo="noche"]{--verde:#fbe3ec;--tinta:#f7ecef;--suave:#cda9b8;--fondo:#1d1117;--crema:#1d1117;--superficie:#2a1a22;--superficie2:#35222c;--borde:#4c3240;--primario:#a83a63;--primario2:#c96f8a;--glow1:#3d2432;--glow2:#24382a}
+html[data-tema="bosque"][data-modo="noche"]{--verde:#e6f0dc;--tinta:#eef2e4;--suave:#aebfa4;--fondo:#0d1710;--crema:#0d1710;--superficie:#16241a;--superficie2:#1e3023;--borde:#2e4636;--primario:#2e6b47;--primario2:#3f8a5c;--glow1:#1e3a28;--glow2:#2e2a1c}
+html[data-tema="pistacho"][data-modo="noche"]{--primario:#2e6b47;--primario2:#3f8a5c}
+body{background:radial-gradient(700px 420px at 105% -5%,var(--glow1) 0,transparent 60%),radial-gradient(620px 420px at -10% 28%,var(--glow2) 0,transparent 55%),var(--fondo);color:var(--tinta)}
+header{background:color-mix(in srgb,var(--fondo) 88%,transparent);border-bottom-color:var(--borde);flex-wrap:wrap;gap:8px}
+.head-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tema-btn{border-radius:999px!important;padding:9px 14px!important;font-weight:800}
+.soporte{background:var(--primario)!important;border-color:var(--primario)!important}
+nav button,button,.btn{background:var(--superficie);border-color:var(--borde);color:var(--verde)}
+.pri,[aria-current=true]{background:linear-gradient(135deg,var(--primario2),var(--primario))!important;border-color:var(--primario)!important;color:#fff!important}
+.card,.trae .mini,.precio,.miniapp,.cal,dialog{background:var(--superficie);border-color:var(--borde);color:var(--tinta)}
+.kpis .card,.super-total{background:linear-gradient(150deg,var(--superficie),var(--superficie2))}
+.kpis .card:nth-child(2),.dia.hoy,.precio.anual{background:linear-gradient(150deg,var(--superficie),var(--loto2))}
+html[data-modo="noche"] .kpis .card:nth-child(2),html[data-modo="noche"] .dia.hoy,html[data-modo="noche"] .precio.anual{background:linear-gradient(150deg,var(--superficie),var(--superficie2))}
+.hero{background:linear-gradient(160deg,var(--superficie),var(--superficie2) 58%,var(--loto2));border-color:var(--borde)}
+html[data-modo="noche"] .hero{background:linear-gradient(160deg,var(--superficie),var(--superficie2))}
+input,select,textarea{background:var(--superficie);border-color:var(--borde);color:var(--tinta)}
+.pills span,.chips span{background:var(--superficie2);border-color:var(--borde)}
+.pills span:nth-child(2),.chips span:nth-child(2){background:var(--loto2)}
+html[data-modo="noche"] .pills span:nth-child(2),html[data-modo="noche"] .chips span:nth-child(2){background:var(--superficie2)}
+.track{background:var(--superficie2)}.mov{border-top-color:var(--borde)}
+.precio .btn{background:linear-gradient(135deg,var(--primario2),var(--primario));border-color:var(--primario)}
+.precio.anual .badge{background:var(--primario)}
+.aviso{background:var(--superficie);border-color:var(--borde)}
+@media(max-width:560px){.brand small{display:none}.brand b{font-size:25px}.brand img{width:42px;height:42px}.tema-btn,.soporte{padding:8px 11px!important;font-size:13px}}
 </style></head><body>
-<header><div class="brand"><img src="logo-gastia.png" alt="GastIA"><div><b>GastIA</b><small>Bitácora de gastos del hogar</small></div></div><a class="btn soporte" href="https://wa.me/529901038894" target="_blank" rel="noopener">Soporte</a></header>
+<header><div class="brand"><img src="logo-gastia.png" alt="GastIA"><div><b>GastIA</b><small>Bitácora de gastos del hogar</small></div></div><div class="head-acts"><button class="tema-btn" id="btnTema" type="button">Tema: Pistacho</button><button class="tema-btn" id="btnModo" type="button">🌙 Noche</button><a class="btn soporte" href="https://wa.me/529901038894" target="_blank" rel="noopener">Soporte</a></div></header>
 <nav id="nav"></nav><main id="m"></main>
 <footer>Creado por AppIA - 2026 © · <a href="https://wa.me/529901038894" target="_blank" rel="noopener">Soporte</a></footer>
 <dialog id="d"></dialog>
@@ -74,8 +107,10 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s),KEY='hogar_v1';
 const CAT=['Vivienda','Servicios básicos','Despensa','Salud','Educación e hijos','Transporte','Diversión','Ropa y cuidado personal','Mascotas','Deudas','Ahorro','Otros'];
 const C=['cat','Categoría',CAT],M=(f,l)=>[f,l,'number'],D=['desc','Concepto'];
+const SUPER_CAT=['Frutas y verduras','Carnes y pescados','Lácteos y huevo','Panadería','Despensa','Bebidas','Congelados','Limpieza','Cuidado personal','Mascotas','Otros'];
 const S={
   gastos:['Gastos',[D,C,M('monto','Monto ($)'),['fecha','Fecha','date'],['forma','Forma de pago',['Efectivo','Débito','Crédito','Transferencia']],['quien','Para quién','who']]],
+  lista:['Lista del súper',[['desc','Producto'],M('cantidad','Cantidad'),['unidad','Unidad',['pieza','kg','g','litro','ml','paquete','caja','bolsa','lata','botella','docena','manojo']],['categoria','Categoría',SUPER_CAT],M('precioEstimado','Precio estimado c/u ($)'),M('precioReal','Precio real c/u ($)'),['comprado','Estado',['Pendiente','Comprado']]]],
   ingresos:['Ingresos',[D,M('monto','Monto ($)'),['fecha','Fecha','date']]],
   fijos:['Pagos fijos',[D,C,M('monto','Monto aproximado ($)'),M('dia','Día límite de pago (1 a 31)')]],
   presupuestos:['Presupuesto',[C,M('monto','Límite al mes ($)')]],
@@ -86,8 +121,9 @@ const S={
 let db,view='inicio',mes,locked=false,sessionUser=null,householdId=null,householdMissing=false,authMode='login',cloudReady=false;
 let activada=null,activacionPara=null,activacionError='',venceEn=null,authChecked=false,datosPara=null;
 const empty=()=>Object.fromEntries(Object.keys(S).map(k=>[k,[]]));
-const valid=o=>o&&Object.keys(S).every(k=>Array.isArray(o[k]));
-try{const r=localStorage.getItem(KEY);db=r?JSON.parse(r):empty();if(!valid(db))throw 0}catch{db=empty();locked=true}
+const normalize=o=>{if(!o||typeof o!=='object'||Array.isArray(o))return null;const n={...o};for(const k of Object.keys(S))if(!Array.isArray(n[k]))n[k]=[];return n};
+const valid=o=>!!normalize(o);
+try{const r=localStorage.getItem(KEY);db=r?normalize(JSON.parse(r)):empty();if(!db)throw 0}catch{db=empty();locked=true}
 function saveLocal(){if(locked)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
 function el(t,p={},...k){const e=Object.assign(document.createElement(t),p);e.append(...k);return e}
 const btn=(t,f,c='')=>el('button',{textContent:t,onclick:f,className:c});
@@ -185,6 +221,7 @@ async function pushAllCloud(){
   await reconcileTable('debts',(db.deudas||[]).map(x=>x.id));
   await reconcileTable('goals',(db.metas||[]).map(x=>x.id));
   await reconcileTable('tasks',(db.pendientes||[]).map(x=>x.id));
+  return !bakErr;
 }
 
 async function syncFromCloud(){
@@ -232,6 +269,9 @@ async function syncFromCloud(){
           db[k]=bak.payload[k];
         }
       }
+      /* Lista del súper: vive en el respaldo del hogar; si el respaldo trae
+         la clave (aunque esté vacía), esa es la lista compartida vigente. */
+      if(Array.isArray(bak.payload.lista))db.lista=bak.payload.lista;
       /* Detalles extra de gastos que expenses no guarda. */
       if(Array.isArray(bak.payload.gastos)){
         const extra=new Map(bak.payload.gastos.map(g=>[String(g.id),g]));
@@ -402,7 +442,7 @@ function activacionView(){
     submit.disabled=false;
   }},
     el('h3',{textContent:'💸 Activa GastIA'}),
-    el('p',{textContent:'GastIA cuesta $49 mensuales o $299 la anualidad. Incluye tus gastos, ingresos, pagos fijos, presupuesto, deudas, ahorro, agenda y respaldo en la nube.'}),
+    el('p',{textContent:'GastIA cuesta $49 mensuales o $299 la anualidad. Incluye tus gastos, lista del súper, ingresos, pagos fijos, presupuesto, deudas, ahorro, agenda y respaldo en la nube.'}),
     pagoAnualidadHogar(),pagoMensualidadHogar(),
     el('p',{textContent:'¿Ya pagaste? Pide tu código de activación por WhatsApp y escríbelo aquí. Sin código no se puede entrar.'}),
     el('div',{className:'acts'},pedirCodigoWhatsAppHogar()),
@@ -453,6 +493,7 @@ function authView(){
   const trae=[
     ['🏠 Inicio','Tu dinero del mes de un vistazo.'],
     ['🛒 Gastos','Registra en qué se va tu dinero.'],
+    ['🧺 Lista del súper','Cantidad, precios, tachar y compartir por WhatsApp.'],
     ['💰 Ingresos','Lleva el control de lo que entra.'],
     ['🧾 Pagos fijos','No olvides ningún pago del mes.'],
     ['📊 Presupuesto','Pon límites por categoría.'],
@@ -565,8 +606,92 @@ function home(){const g=inMonth('gastos'),ing=sum(inMonth('ingresos')),falta=db.
   const bitacora=el('div',{className:'card dia hoy'},el('h3',{textContent:'🗓️ Bitácora de hoy'}),el('p',{textContent:hoyG.length?hoyG.length+' gasto(s) hoy · '+money(sum(hoyG)):'Todavía no anotas gastos hoy. Empieza tu bitácora.'}),...hoyG.map(x=>el('div',{className:'mov'},el('span',{},x.desc||'Gasto',el('small',{textContent:(x.cat||'Otros')+(x.quien&&x.quien!=='Todos'?' · '+x.quien:'')})),el('b',{textContent:money(x.monto)}))),el('div',{className:'acts'},btn('+ Anotar gasto de hoy',()=>form('gastos',{fecha:day()}),'pri')));
   const historial=[el('h3',{textContent:'Historial por día'}),...(dias.length?dias.map(f=>{const xs=g.filter(x=>x.fecha===f);return el('div',{className:'card dia'+(f===day()?' hoy':'')},el('b',{textContent:new Date(f+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+' · '+money(sum(xs))}),...xs.map(x=>el('div',{className:'mov'},el('span',{},x.desc||'Gasto',el('small',{textContent:x.cat||'Otros'})),el('b',{textContent:money(x.monto)}))))}):[el('div',{className:'card'},'Tu historial aparecerá aquí en cuanto anotes tu primer gasto.')])];
   const grafica=el('div',{className:'card'},el('h3',{textContent:'Categorías del mes'}),...CAT.map(c=>{const v=sum(g.filter(x=>x.cat===c));if(!v)return '';return el('div',{className:'barra'},el('label',{},el('span',{textContent:c}),el('span',{textContent:money(v)})),el('div',{className:'track'},el('div',{className:'fill '+(CAT.indexOf(c)%2?'loto':''),style:'width:'+Math.max(4,Math.round(v/maxCat*100))+'%'})))}).filter(Boolean));
+  const listaPend=(db.lista||[]).filter(x=>x.comprado!=='Comprado');
+  const listaCard=el('div',{className:'card dia'},el('h3',{textContent:'🧺 Lista del súper'}),el('p',{textContent:listaPend.length?listaPend.length+' producto(s) por comprar · estimado '+money(listaPend.reduce((t,x)=>t+superSubtotal(x),0)):'Tu lista está vacía. Agrega lo que falta en casa.'}),el('div',{className:'acts'},btn('Abrir lista del súper',()=>{view='lista';render()},'pri')));
   const recurrentes=[el('h3',{textContent:'🔁 Recurrentes del hogar'}),...(db.fijos.length?[...db.fijos].sort((a,b)=>a.dia-b.dia).map(f=>card('fijos',f)):[el('div',{className:'card'},'Agrega tus pagos recurrentes: luz, agua, internet, renta…')])];
-  return [...(avisoVenc?[avisoVenc]:[]),el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),bitacora,grafica,...historial,...recurrentes,el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),el('h3',{textContent:'En qué se va el dinero'}),...cats,el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-gastia-'+day()+'.json'}).click()),el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!valid(o))throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();await pushAllCloud();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
+  return [...(avisoVenc?[avisoVenc]:[]),el('label',{},'Mes',m),el('div',{className:'kpis'},...k.map(([t,v])=>el('div',{className:'card'},t,el('b',{textContent:money(v)})))),bitacora,listaCard,grafica,...historial,...recurrentes,el('h3',{textContent:'Por pagar este mes ('+falta.length+')'}),...falta.map(f=>card('fijos',f)),el('h3',{textContent:'En qué se va el dinero'}),...cats,el('h3',{textContent:'Agenda de los próximos 7 días y atrasados'}),...db.pendientes.filter(p=>p.estado!=='Hecho'&&p.fecha<=day(7)).sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=>card('pendientes',p)),el('h3',{textContent:'Respaldo'}),btn('Descargar respaldo',()=>el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'})),download:'respaldo-gastia-'+day()+'.json'}).click()),el('label',{},'Restaurar desde un respaldo',el('input',{type:'file',accept:'.json',onchange:async e=>{try{const o=normalize(JSON.parse(await e.target.files[0].text()));if(!o)throw 0;if(confirm('Esto reemplaza todos tus datos. ¿Continuar?')){db=o;locked=false;saveLocal();await pushAllCloud();render()}}catch{alert('Ese archivo no es un respaldo válido.')}}})),el('div',{className:'acts'},btn('Cerrar sesión',async()=>{await sb.auth.signOut();}))]}
+const superQty=x=>x.cantidad===''||x.cantidad==null?1:Math.max(0,Number(x.cantidad)||0);
+const superPrecio=x=>x.comprado==='Comprado'&&Number(x.precioReal)>0?Number(x.precioReal):Number(x.precioEstimado||0);
+const superSubtotal=x=>superQty(x)*superPrecio(x);
+const superTexto=()=>{
+  const items=db.lista||[];
+  const lineas=['🧺 Lista del súper — GastIA',''];
+  for(const c of SUPER_CAT){
+    const xs=items.filter(x=>(x.categoria||'Otros')===c);
+    if(!xs.length)continue;
+    lineas.push(c+':');
+    for(const x of xs)lineas.push((x.comprado==='Comprado'?'☑ ':'☐ ')+x.desc+' — '+superQty(x)+' '+(x.unidad||'pieza')+(superSubtotal(x)?' · '+money(superSubtotal(x)):''));
+    lineas.push('');
+  }
+  const est=items.reduce((t,x)=>t+superQty(x)*Number(x.precioEstimado||0),0);
+  const real=items.filter(x=>x.comprado==='Comprado').reduce((t,x)=>t+superSubtotal(x),0);
+  lineas.push('Total estimado: '+money(est));
+  if(real)lineas.push('Comprado (real): '+money(real));
+  return lineas.join('\n');
+};
+async function superGuardar(){saveLocal();await pushAllCloud();render()}
+function listaView(){
+  const items=db.lista||[];
+  const comprados=items.filter(x=>x.comprado==='Comprado');
+  const pendientes=items.filter(x=>x.comprado!=='Comprado');
+  const totalEstimado=items.reduce((t,x)=>t+superQty(x)*Number(x.precioEstimado||0),0);
+  const totalReal=comprados.reduce((t,x)=>t+superSubtotal(x),0);
+  const falta=pendientes.reduce((t,x)=>t+superSubtotal(x),0);
+  const nuevo=()=>form('lista',{cantidad:1,unidad:'pieza',categoria:'Despensa',comprado:'Pendiente'});
+  const pasar=async()=>{
+    if(!comprados.length)return alert('Primero tacha lo que ya compraste.');
+    if(!totalReal)return alert('Pon el precio real o estimado de lo comprado para pasarlo a gasto.');
+    if(!confirm('Pasar '+comprados.length+' producto(s) comprados a un gasto de Despensa por '+money(totalReal)+' y quitarlos de la lista?'))return;
+    const n={id:Date.now().toString(36),desc:'Súper: '+comprados.map(x=>x.desc).join(', ').slice(0,180),cat:'Despensa',monto:Math.round(totalReal*100)/100,fecha:day()};
+    try{
+      await addExpenseCloud(n);
+      db.gastos.push(n);
+      db.lista=pendientes;
+      saveLocal();
+      const ok=await pushAllCloud();
+      render();
+      alert(ok?'Listo: gasto de súper registrado por '+money(totalReal)+'.':'El gasto quedó registrado, pero la lista no se sincronizó. No lo pases otra vez; revisa tu conexión y vuelve a abrir GastIA.');
+    }catch(err){alert(err.message||'No se pudo registrar el gasto en la nube.');}
+  };
+  const head=[el('h3',{textContent:'🧺 Lista del súper'}),
+    el('div',{className:'card super-total'},
+      el('div',{className:'mov'},el('span',{},'Por comprar',el('small',{textContent:pendientes.length+' producto(s)'})),el('b',{textContent:money(falta)})),
+      el('div',{className:'mov'},el('span',{},'Comprado',el('small',{textContent:comprados.length+' producto(s) · precio real'})),el('b',{textContent:money(totalReal)})),
+      el('div',{className:'mov'},el('span',{},'Total estimado de la lista'),el('b',{textContent:money(totalEstimado)})),
+      el('div',{className:'acts'},
+        btn('+ Agregar producto',nuevo,'pri'),
+        el('a',{className:'btn',textContent:'Compartir por WhatsApp',target:'_blank',rel:'noopener',href:'https://api.whatsapp.com/send?text='+encodeURIComponent(superTexto())}),
+        btn('Copiar lista',async()=>{try{await navigator.clipboard.writeText(superTexto());alert('Lista copiada.')}catch{alert(superTexto())}}),
+        btn('Pasar comprados a gasto',pasar)
+      )
+    )];
+  if(!items.length)return [...head,el('div',{className:'card'},'Tu lista está vacía. Agrega leche, huevo, tortillas… lo que falte en casa.')];
+  const grupos=[];
+  for(const c of SUPER_CAT){
+    const xs=items.filter(x=>(x.categoria||'Otros')===c);
+    if(!xs.length)continue;
+    grupos.push(el('h3',{className:'super-cat',textContent:c}));
+    for(const x of xs){
+      const chk=el('input',{type:'checkbox',checked:x.comprado==='Comprado','aria-label':'Tachar '+x.desc,onchange:async()=>{
+        x.comprado=chk.checked?'Comprado':'Pendiente';
+        if(chk.checked&&!(Number(x.precioReal)>0)){
+          const v=prompt('Precio real por unidad de '+x.desc+' (opcional)',x.precioEstimado||'');
+          if(v!==null&&v.trim()!==''&&Number(v)>=0)x.precioReal=Number(v);
+        }
+        await superGuardar();
+      }});
+      const detalle=superQty(x)+' '+(x.unidad||'pieza')
+        +(Number(x.precioEstimado)>0?' · estimado '+money(x.precioEstimado)+' c/u':'')
+        +(Number(x.precioReal)>0?' · real '+money(x.precioReal)+' c/u':'');
+      grupos.push(el('div',{className:'card super-item'+(x.comprado==='Comprado'?' comprado':'')},chk,
+        el('div',{className:'grow'},el('div',{className:'nombre',textContent:x.desc}),el('div',{className:'detalle',textContent:detalle}),
+          el('div',{className:'acts'},btn('Editar',()=>form('lista',x)),btn('Borrar',async()=>{if(confirm('¿Quitar '+x.desc+' de la lista?')){db.lista=db.lista.filter(y=>y!==x);await superGuardar();}}))),
+        el('div',{className:'subtotal',textContent:superSubtotal(x)?money(superSubtotal(x)):''})));
+    }
+  }
+  return [...head,...grupos];
+}
+
 function render(){
   if(!authChecked){$('#nav').replaceChildren();$('#m').replaceChildren(el('div',{className:'card'},el('h3',{textContent:'Cargando…'})));return;}
   if(!sessionUser){$('#nav').replaceChildren();$('#m').replaceChildren(...authView());return;}
@@ -575,8 +700,34 @@ function render(){
   if(accesoVencido()){$('#nav').replaceChildren();$('#m').replaceChildren(...pausaView());return;}
   if(householdMissing||!householdId){$('#nav').replaceChildren();$('#m').replaceChildren(...noHouseholdView());return;}
   $('#nav').replaceChildren(...['inicio',...Object.keys(S)].map(k=>{const b=btn(S[k]?.[0]||'Inicio',()=>{view=k;render()});b.setAttribute('aria-current',k===view);return b}));
-  $('#m').replaceChildren(...(view==='inicio'?home():view==='pendientes'?agenda():view==='gastos'?[el('h3',{textContent:'🗓️ Bitácora e historial de gastos'}),btn('+ Anotar gasto',()=>form('gastos',{fecha:day()}),'pri'),...[...db.gastos].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(r=>card('gastos',r))]:[btn('Agregar',()=>form(view,{}),'pri'),...[...db[view]].reverse().map(r=>card(view,r))]));
+  $('#m').replaceChildren(...(view==='inicio'?home():view==='lista'?listaView():view==='pendientes'?agenda():view==='gastos'?[el('h3',{textContent:'🗓️ Bitácora e historial de gastos'}),btn('+ Anotar gasto',()=>form('gastos',{fecha:day()}),'pri'),...[...db.gastos].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(r=>card('gastos',r))]:[btn('Agregar',()=>form(view,{}),'pri'),...[...db[view]].reverse().map(r=>card(view,r))]));
 }
+
+/* Tema y modo guardados en este teléfono */
+const TEMAS=[['pistacho','Pistacho'],['loto','Loto'],['bosque','Bosque']];
+function aplicarTema(){
+  let tema='pistacho',modo='dia';
+  try{tema=localStorage.getItem('gastia_tema')||tema;modo=localStorage.getItem('gastia_modo')||modo}catch{}
+  if(!TEMAS.some(([k])=>k===tema))tema='pistacho';
+  if(modo!=='noche')modo='dia';
+  document.documentElement.dataset.tema=tema;
+  document.documentElement.dataset.modo=modo;
+  const bt=$('#btnTema'),bm=$('#btnModo');
+  if(bt)bt.textContent='Tema: '+TEMAS.find(([k])=>k===tema)[1];
+  if(bm)bm.textContent=modo==='noche'?'☀️ Día':'🌙 Noche';
+}
+$('#btnTema').onclick=()=>{
+  const actual=document.documentElement.dataset.tema||'pistacho';
+  const i=TEMAS.findIndex(([k])=>k===actual);
+  try{localStorage.setItem('gastia_tema',TEMAS[(i+1)%TEMAS.length][0])}catch{}
+  aplicarTema();
+};
+$('#btnModo').onclick=()=>{
+  const modo=document.documentElement.dataset.modo==='noche'?'dia':'noche';
+  try{localStorage.setItem('gastia_modo',modo)}catch{}
+  aplicarTema();
+};
+aplicarTema();
 
 render();
 (async()=>{
