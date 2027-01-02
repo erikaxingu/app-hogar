@@ -70,6 +70,21 @@ html[data-modo="noche"] .alacena-item.vencido{background:linear-gradient(150deg,
 .alacena-meta{color:var(--suave);font-size:13px;margin-top:3px}.alacena-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.alacena-tags span{background:var(--superficie2,#f2f7e8);border:1px solid var(--borde,#e6edd9);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:800;color:var(--verde)}
 .alacena-tags .mal{background:#fee4e2;border-color:#fecdca;color:#7a271a}.alacena-tags .ojo{background:#fef0c7;border-color:#fedf89;color:#7a4a00}
 html[data-modo="noche"] .alacena-tags .mal{background:#4a2320;color:#ffd7d2}html[data-modo="noche"] .alacena-tags .ojo{background:#4a3a16;color:#ffe9a8}
+.presu-queda{font-family:Fraunces,serif;font-size:40px;line-height:1.05;color:var(--verde);margin:6px 0 2px}
+.presu-queda small{display:block;font-family:Manrope,system-ui,sans-serif;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.presu-cifras{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presu-cifras span{background:var(--superficie2);border:1px solid var(--borde);border-radius:12px;padding:7px 11px;font-size:13px;font-weight:800;color:var(--verde)}
+.presu-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pistacho),#5d8a45);transition:width .35s ease}
+.presu-fill.ojo{background:linear-gradient(90deg,#f2c14e,#d97706)}
+.presu-fill.tope{background:linear-gradient(90deg,#e8a7b8,#c96f8a)}
+.presu-alerta{border-radius:14px;padding:10px 13px;font-weight:700;margin:10px 0;background:var(--superficie2);color:var(--verde)}
+.presu-alerta.ojo{background:#fef0c7;color:#7a4a00}
+.presu-alerta.tope{background:#fdf0f3;color:#7a2447}
+html[data-modo="noche"] .presu-alerta.ojo{background:#4a3a16;color:#ffe9a8}
+html[data-modo="noche"] .presu-alerta.tope{background:#4a2320;color:#ffd7d2}
+.presu-calc{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+@media(min-width:620px){.presu-calc{grid-template-columns:150px 1fr auto;align-items:end}}
+.presu-calc label{margin:0}.presu-preview{font-weight:900;color:var(--verde);min-height:22px;margin-top:8px}
+.presu-hist{margin-top:12px}.presu-hist .mov{align-items:center}.presu-hist .mov button{padding:6px 11px;font-size:13px}
 .alacena-filtros{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:620px){.alacena-filtros{grid-template-columns:2fr 1fr 1fr}}
 /* Temas AhorrIA: Pistacho / Loto / Bosque + Día/Noche */
 :root{--fondo:#fbf7ee;--superficie:#ffffff;--superficie2:#f2f7e8;--borde:#e6edd9;--primario:#123524;--primario2:#1d5c3d;--glow1:#dce8c8;--glow2:#f7e3e8}
@@ -227,6 +242,7 @@ const textoClave=v=>String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('
 const montoClave=v=>(Math.round(Number(v||0)*100)/100).toFixed(2);
 function claveExacta(k,x){
   if(k==='ingresos')return [textoClave(x.desc),montoClave(x.monto),x.fecha||''].join('|');
+  if(k==='gastos'&&x.origen==='presupuesto')return 'presupuesto|'+String(x.id||'');
   if(k==='gastos')return [textoClave(x.desc),textoClave(x.cat||'Otros'),montoClave(x.monto),x.fecha||'',textoClave(x.forma),textoClave(x.quien),x.fijo||'',x.deuda||'',x.meta||''].join('|');
   return '';
 }
@@ -419,7 +435,7 @@ async function syncFromCloud(){
         const extra=new Map(bak.payload.gastos.map(g=>[String(g.id),g]));
         db.gastos=db.gastos.map(g=>{
           const e=extra.get(String(g.id));
-          return e?{...g,forma:e.forma||g.forma,quien:e.quien||g.quien,fijo:e.fijo,deuda:e.deuda,meta:e.meta}:g;
+          return e?{...g,forma:e.forma||g.forma,quien:e.quien||g.quien,fijo:e.fijo,deuda:e.deuda,meta:e.meta,origen:e.origen}:g;
         });
       }
     }
@@ -1030,6 +1046,121 @@ function listaView(){
   return [...head,...grupos,...superHistorial()];
 }
 
+
+/* Presupuesto / calculadora: límite por categoría, cuánto llevas gastado
+   este mes, cuánto queda en grande, alertas suaves al 80%/100%/excedido
+   y carga rápida de compras que se suma como gasto real de la categoría. */
+let ultimaCompraPresupuesto=null;
+function presupuestoEstado(limite,gastado){
+  const queda=limite-gastado, pct=limite>0?gastado/limite*100:(gastado>0?101:0);
+  if(gastado>limite)return{queda,pct,nivel:'tope',alerta:'Te pasaste por '+money(gastado-limite)+'. Sin estrés: puedes subir el límite o compensarlo el próximo mes.'};
+  if(limite>0&&gastado>=limite)return{queda,pct,nivel:'tope',alerta:'Llegaste a tu límite de '+money(limite)+'. Lo que cargues de más se verá como excedido.'};
+  if(pct>=80)return{queda,pct,nivel:'ojo',alerta:'Ojo: ya usaste el '+Math.round(pct)+'% de tu presupuesto. Te quedan '+money(queda)+'.'};
+  return{queda,pct,nivel:'',alerta:'Vas bien: llevas el '+Math.round(pct)+'% de tu límite.'};
+}
+async function borrarGastoPresupuesto(g){
+  try{await deleteExpenseCloud(g.id);}catch(err){alert(err.message||'No se pudo borrar en la nube.');return false;}
+  db.gastos=db.gastos.filter(x=>String(x.id)!==String(g.id));
+  if(ultimaCompraPresupuesto&&String(ultimaCompraPresupuesto.id)===String(g.id))ultimaCompraPresupuesto=null;
+  saveLocal();render();programarPush();return true;
+}
+function presupuestoCard(p){
+  const cat=p.cat||'Otros',limite=Number(p.monto||0);
+  const compras=(db.gastos||[]).filter(g=>(g.cat||'Otros')===cat&&g.fecha?.startsWith(mes))
+    .sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.id).localeCompare(String(a.id)));
+  const gastado=sum(compras),est=presupuestoEstado(limite,gastado);
+  const montoIn=el('input',{type:'number',min:'0',step:'any',inputMode:'decimal',placeholder:'Ej. 250','aria-label':'Monto de la compra en '+cat});
+  const conceptoIn=el('input',{type:'text',placeholder:'Ej. Súper de la semana','aria-label':'Concepto de la compra en '+cat});
+  const preview=el('div',{className:'presu-preview','aria-live':'polite'});
+  const pintarPreview=()=>{
+    const m=Number(montoIn.value||0);
+    if(!(m>0)){preview.textContent='';return;}
+    const q=est.queda-m;
+    preview.textContent=q>=0?'Si cargas '+money(m)+', te quedarían '+money(q)+' de '+cat+'.'
+      :'Si cargas '+money(m)+', te pasarías por '+money(-q)+' de '+cat+'. Sin estrés, tú decides.';
+  };
+  montoIn.addEventListener('input',pintarPreview);
+  let cargando=false;
+  const cargar=async()=>{
+    const m=Math.round(Number(montoIn.value||0)*100)/100;
+    if(cargando)return;
+    if(!(m>0)){alert('Escribe el monto de la compra.');montoIn.focus();return;}
+    cargando=true;
+    const n={id:nuevoId(),desc:conceptoIn.value.trim()||('Compra de '+cat),cat,monto:m,
+      fecha:mes===day().slice(0,7)?day():mes+'-01',forma:'Efectivo',quien:'Todos',origen:'presupuesto'};
+    try{
+      await addExpenseCloud(n);
+      db.gastos.push(n);
+      ultimaCompraPresupuesto={id:n.id,cat};
+      saveLocal();render();programarPush();
+    }catch(err){
+      cargando=false;
+      alert(err.message||'No se pudo guardar en la nube.');
+    }
+  };
+  conceptoIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cargar();}});
+  montoIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();cargar();}});
+  const ultima=ultimaCompraPresupuesto&&ultimaCompraPresupuesto.cat===cat
+    ?compras.find(g=>String(g.id)===String(ultimaCompraPresupuesto.id)):null;
+  const historial=compras.length?el('div',{className:'presu-hist'},
+    el('b',{textContent:'Compras de '+cat+' este mes ('+compras.length+')'}),
+    ...compras.slice(0,15).map(g=>el('div',{className:'mov'},
+      el('span',{},g.desc||'Compra',el('small',{textContent:new Date(g.fecha+'T12:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'})+(g.origen==='presupuesto'?' · desde Presupuesto':'')})),
+      el('b',{textContent:money(g.monto)}),
+      btn('Borrar',async()=>{if(confirm('¿Borrar esta compra de '+money(g.monto)+' de '+cat+'?'))await borrarGastoPresupuesto(g);})
+    )),
+    ...(compras.length>15?[el('p',{textContent:'+ '+(compras.length-15)+' compra(s) más este mes en la pestaña Gastos.'})]:[])
+  ):el('p',{textContent:'Todavía no hay compras de '+cat+' este mes. Carga la primera aquí abajo.'});
+  return el('section',{className:'card'},
+    el('h3',{},ico('grafica'),' '+cat),
+    el('div',{className:'presu-queda'},el('small',{textContent:est.queda>=0?'Te quedan':'Excedido por'}),money(Math.abs(est.queda))),
+    el('div',{className:'presu-cifras'},
+      el('span',{textContent:'Límite al mes: '+money(limite)}),
+      el('span',{textContent:'Gastado este mes: '+money(gastado)}),
+      el('span',{textContent:Math.round(est.pct)+'% usado'})
+    ),
+    el('div',{className:'track',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.min(100,Math.round(est.pct))),'aria-label':'Presupuesto de '+cat+' usado'},
+      el('div',{className:'presu-fill '+est.nivel,style:'width:'+Math.min(100,est.pct)+'%'})),
+    el('div',{className:'presu-alerta '+est.nivel,textContent:est.alerta}),
+    el('b',{textContent:'Calculadora rápida: carga una compra'}),
+    el('div',{className:'presu-calc'},
+      el('label',{},'Monto ($)',montoIn),
+      el('label',{},'Concepto',conceptoIn),
+      btn('Cargar compra',cargar,'pri')
+    ),
+    preview,
+    ...(ultima?[el('div',{className:'acts'},btn('Deshacer última compra ('+money(ultima.monto)+')',async()=>{await borrarGastoPresupuesto(ultima);}))]:[]),
+    historial,
+    el('div',{className:'acts'},
+      btn('Editar límite',()=>form('presupuestos',p)),
+      btn('Borrar presupuesto',async()=>{
+        if(!confirm('¿Borrar el presupuesto de '+cat+'? Tus gastos no se borran.'))return;
+        try{await deleteRowCloud('presupuestos',p.id);}catch(err){alert(err.message||'No se pudo borrar en la nube.');return;}
+        db.presupuestos=db.presupuestos.filter(x=>x!==p);
+        saveLocal();render();programarPush();
+      })
+    )
+  );
+}
+function presupuestoView(){
+  const m=el('input',{type:'month',value:mes,onchange:()=>{mes=m.value||day().slice(0,7);render()}});
+  const lista=[...(db.presupuestos||[])].sort((a,b)=>CAT.indexOf(a.cat)-CAT.indexOf(b.cat));
+  const limiteTotal=lista.reduce((t,p)=>t+Number(p.monto||0),0);
+  const gastadoTotal=lista.reduce((t,p)=>t+sum((db.gastos||[]).filter(g=>(g.cat||'Otros')===(p.cat||'Otros')&&g.fecha?.startsWith(mes))),0);
+  return [
+    el('h3',{},ico('grafica'),' Presupuesto / calculadora'),
+    el('p',{textContent:'Pon un límite por categoría, carga tus compras y mira cuánto te queda, sin estrés.'}),
+    el('label',{},'Mes',m),
+    btn('Agregar presupuesto',()=>form('presupuestos',{}),'pri'),
+    ...(lista.length?[el('div',{className:'kpis'},
+      el('div',{className:'card'},'Límite total',el('b',{textContent:money(limiteTotal)})),
+      el('div',{className:'card'},'Gastado este mes',el('b',{textContent:money(gastadoTotal)})),
+      el('div',{className:'card'},gastadoTotal>limiteTotal?'Excedido por':'Te quedan en total',el('b',{textContent:money(Math.abs(limiteTotal-gastadoTotal))}))
+    )]:[el('div',{className:'card'},el('b',{textContent:'Ejemplo: Despensa, límite $800 al mes.'}),el('p',{textContent:'Agrega tu primer presupuesto y carga cada compra: la calculadora te avisa cuánto queda y te alerta al 80% y al llegar a tu límite.'}))]),
+    ...lista.map(presupuestoCard)
+  ];
+}
+
 let navFirma='',renderPendiente=false;
 function render(){
   if(renderPendiente)return;renderPendiente=true;
@@ -1053,7 +1184,7 @@ function renderAhora(){
   if(accesoVencido()){$('#m').replaceChildren(...pausaView());return;}
   if(householdMissing||!householdId){$('#m').replaceChildren(...noHouseholdView());return;}
   refrescarIndices();
-  $('#m').replaceChildren(...(view==='inicio'?home():view==='lista'?listaView():view==='alacena'?alacenaView():view==='pendientes'?agenda():view==='gastos'?[el('h3',{},ico('calendario'),' Bitácora e historial de gastos'),btn('+ Anotar gasto',()=>form('gastos',{fecha:day()}),'pri'),listaPaginada([...db.gastos].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))),r=>card('gastos',r))]:[btn('Agregar',()=>form(view,{}),'pri'),listaPaginada([...db[view]].reverse(),r=>card(view,r))]));
+  $('#m').replaceChildren(...(view==='inicio'?home():view==='lista'?listaView():view==='alacena'?alacenaView():view==='presupuestos'?presupuestoView():view==='pendientes'?agenda():view==='gastos'?[el('h3',{},ico('calendario'),' Bitácora e historial de gastos'),btn('+ Anotar gasto',()=>form('gastos',{fecha:day()}),'pri'),listaPaginada([...db.gastos].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))),r=>card('gastos',r))]:[btn('Agregar',()=>form(view,{}),'pri'),listaPaginada([...db[view]].reverse(),r=>card(view,r))]));
 }
 /* Tema y modo guardados en este teléfono */
 const TEMAS=[['pistacho','Pistacho'],['loto','Loto'],['bosque','Bosque']];
